@@ -356,6 +356,7 @@ func runSingleTurn(ctx context.Context, engine coreapi.Engine, query, outputForm
 	streamedText := false
 	messageStreamed := false
 	var content string
+	var displayed strings.Builder
 	err = headless.AwaitTurn(ctx, startDone, events, func(eventType protocol.EventType, payload map[string]any, raw protocol.EventType) (bool, error) {
 		if err := headlessInteractionError(raw, session.ID); err != nil {
 			return true, err
@@ -378,6 +379,7 @@ func runSingleTurn(ctx context.Context, engine coreapi.Engine, query, outputForm
 					return true, err
 				}
 				streamedText = true
+				displayed.WriteString(text)
 				messageStreamed = true
 			}
 		case protocol.EventTypeItemCompleted:
@@ -390,6 +392,7 @@ func runSingleTurn(ctx context.Context, engine coreapi.Engine, query, outputForm
 								return true, err
 							}
 							streamedText = true
+							displayed.WriteString(text)
 						}
 					}
 					messageStreamed = false
@@ -400,7 +403,20 @@ func runSingleTurn(ctx context.Context, engine coreapi.Engine, query, outputForm
 				content = text
 			}
 		case protocol.EventTypeRequestDone:
-			return true, nil
+			if text, ok := committedTurnText(payload); ok {
+				content = text
+				if streamLive {
+					suffix, matched := strings.CutPrefix(text, displayed.String())
+					if !matched {
+						return true, fmt.Errorf("display_delivery_failed: streamed text differs from the final answer")
+					}
+					if _, err := fmt.Fprint(os.Stdout, suffix); err != nil {
+						return true, err
+					}
+					streamedText = true
+				}
+			}
+			return true, incompleteTurnError(payload)
 		case protocol.EventTypeRequestFailed:
 			return true, fmt.Errorf("%s", headless.FailureMessage(raw, payload))
 		}
@@ -463,21 +479,78 @@ func runStreamJSONTurn(ctx context.Context, engine coreapi.Engine, query string,
 			writeJSONL(map[string]any{"type": string(raw), "session_id": session.ID, "error": map[string]string{"message": err.Error()}})
 			return true, err
 		}
+		if raw == protocol.EventType("turn.background_wait") {
+			writeJSONL(map[string]any{
+				"type": string(raw), "phase": payload["phase"], "task_ids": payload["task_ids"],
+			})
+			return false, nil
+		}
 		switch eventType {
 		case protocol.EventTypeItemStarted, protocol.EventTypeItemDelta, protocol.EventTypeItemCompleted:
 			// item.* 事件原样透传：type + 完整 payload（含 item/delta/text 等字段）。
 			writeJSONL(buildItemEvent(string(eventType), payload))
 		case protocol.EventTypeRequestDone:
 			usage, _ := engine.Usage().Summary(ctx)
-			writeJSONL(buildTurnCompletedEvent(time.Since(startedAt), usage))
-			return true, nil
+			event := buildTurnCompletedEvent(time.Since(startedAt), usage)
+			for _, field := range []string{"status", "reason"} {
+				if value := headless.PayloadText("", payload, field); value != "" {
+					event[field] = value
+				}
+			}
+			if result := coreapi.DecodeTurnResult(payload["result"]); result != nil {
+				event["result"] = result
+				if items, ok := payload["items"].([]any); ok {
+					event["items"] = items
+				}
+				if reason := coreapi.TurnIncompleteReason(payload); reason != "" {
+					event["status"] = "incomplete"
+					event["reason"] = reason
+				}
+			}
+			writeJSONL(event)
+			return true, incompleteTurnError(payload)
 		case protocol.EventTypeRequestFailed:
 			msg := headless.FailureMessage(raw, payload)
-			writeJSONL(map[string]any{"type": "turn.failed", "error": map[string]string{"message": msg}})
+			event := map[string]any{"type": "turn.failed", "error": map[string]string{"message": msg}}
+			for _, flag := range []string{"tool_shutdown_pending", "background_tasks_running"} {
+				if value, ok := payload[flag].(bool); ok {
+					event[flag] = value
+				}
+			}
+			if result := coreapi.DecodeTurnResult(payload["result"]); result != nil {
+				event["result"] = result
+			}
+			writeJSONL(event)
 			return true, fmt.Errorf("%s", msg)
 		}
 		return false, nil
 	})
+}
+
+func incompleteTurnError(payload map[string]any) error {
+	reason := coreapi.TurnIncompleteReason(payload)
+	if reason == "" {
+		return nil
+	}
+	return fmt.Errorf("turn incomplete (%s)", reason)
+}
+
+func committedTurnText(payload map[string]any) (string, bool) {
+	items, ok := payload["items"].([]any)
+	if !ok || coreapi.DecodeTurnResult(payload["result"]) == nil {
+		return "", false
+	}
+	var text strings.Builder
+	for _, raw := range items {
+		item, ok := raw.(map[string]any)
+		if !ok || item["kind"] != "agent_message" {
+			continue
+		}
+		if body, ok := item["text"].(string); ok {
+			text.WriteString(body)
+		}
+	}
+	return text.String(), true
 }
 
 // buildItemEvent 把 item.* 事件的 payload 装配成 JSONL 行：顶层 type + payload 全字段。

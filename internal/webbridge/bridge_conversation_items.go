@@ -252,11 +252,32 @@ func extractItemToolResult(obj map[string]any) *ItemToolResult {
 	if dur, ok := obj["duration_ms"].(float64); ok {
 		result.DurationMS = int64(dur)
 	}
+	if output, ok := obj["output"].(map[string]any); ok {
+		extractToolExecution(output, result)
+	}
 	extractCommandStreams(obj, result)
-	if display, ok := obj["display"].(string); ok {
+	if display, ok := obj["display"].(string); ok && result.Cwd == "" {
 		result.Cwd = commandCwd(display)
 	}
 	return result
+}
+
+func extractToolExecution(output map[string]any, result *ItemToolResult) {
+	if execution, ok := output["execution"].(map[string]any); ok {
+		phase, _ := execution["phase"].(string)
+		outcome, _ := execution["outcome"].(string)
+		effect, _ := execution["effect"].(string)
+		reason, _ := execution["reason_code"].(string)
+		retry, _ := execution["retry"].(string)
+		result.Execution = &ToolExecution{Phase: phase, Outcome: outcome, Effect: effect, ReasonCode: reason, Retry: retry}
+	}
+	if signal, ok := output["exit_signal"].(float64); ok {
+		value := int(signal)
+		result.ExitSignal = &value
+	}
+	if cwd, ok := output["cwd"].(string); ok {
+		result.Cwd = cwd
+	}
 }
 
 // commandCwd 从命令 display 首行的「… (cwd: /path)」取真实工作目录。
@@ -291,8 +312,11 @@ func extractCommandStreams(obj map[string]any, result *ItemToolResult) {
 	}
 	stdout, _ := output["stdout"].(string)
 	stderr, _ := output["stderr"].(string)
-	if stdout == "" && stderr == "" {
-		return
+	if truncated, ok := output["truncated_stdout"].(bool); ok {
+		result.Truncated = truncated
+	}
+	if truncated, ok := output["truncated_stderr"].(bool); ok {
+		result.Truncated = result.Truncated || truncated
 	}
 	result.Stdout, result.Truncated = toolStreamTail(stdout, result.Truncated)
 	stderrTail, stderrTruncated := toolStreamTail(stderr, false)
@@ -330,6 +354,9 @@ func formatToolResultOutput(obj map[string]any) string {
 	// 否则父目录多仓工作区只看见退出码。
 	display, _ := obj["display"].(string)
 	display = strings.TrimSpace(display)
+	if output, ok := obj["output"].(map[string]any); ok && output["execution"] != nil && display != "" {
+		return display
+	}
 	if stderr := toolResultStderr(obj); stderr != "" && !strings.Contains(display, stderr) {
 		if display != "" {
 			return display + "\n" + stderr

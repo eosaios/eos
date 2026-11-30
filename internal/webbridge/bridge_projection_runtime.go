@@ -13,7 +13,7 @@ func (s *BridgeService) loadTasksFromSnapshot(runtimeSnapshot adapter.RuntimeSna
 	out := make([]TaskCard, 0)
 	tasks := runtimeSnapshot.Tasks
 	for _, item := range tasks {
-		detail := strings.Join(item.Logs, " · ")
+		detail := fallbackText(item.Summary, strings.Join(item.Logs, " · "))
 		if detail == "" && strings.TrimSpace(item.Workspace) != "" {
 			detail = "工作区: " + strings.TrimSpace(item.Workspace)
 		}

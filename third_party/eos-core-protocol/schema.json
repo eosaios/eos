@@ -710,6 +710,10 @@
     },
     {
       "group": "git",
+      "name": "git/sync"
+    },
+    {
+      "group": "git",
       "name": "git/push"
     },
     {
@@ -1173,6 +1177,60 @@
       "fields": [
         {
           "go": "string",
+          "json": "kind"
+        },
+        {
+          "go": "*int",
+          "json": "code",
+          "o": 1
+        },
+        {
+          "go": "*int",
+          "json": "signal",
+          "o": 1
+        }
+      ],
+      "name": "BackgroundExit"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "session_id"
+        },
+        {
+          "go": "string",
+          "json": "turn_id"
+        },
+        {
+          "go": "string",
+          "json": "agent_id"
+        },
+        {
+          "go": "string",
+          "json": "request_id"
+        },
+        {
+          "go": "string",
+          "json": "dependency"
+        },
+        {
+          "go": "string",
+          "json": "purpose",
+          "o": 1
+        },
+        {
+          "go": "*BackgroundExit",
+          "json": "exit",
+          "o": 1
+        }
+      ],
+      "name": "BackgroundTaskInfo"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
           "json": "id"
         },
         {
@@ -1196,6 +1254,11 @@
         {
           "go": "string",
           "json": "label",
+          "o": 1
+        },
+        {
+          "go": "*BackgroundTaskInfo",
+          "json": "background",
           "o": 1
         }
       ],
@@ -1481,6 +1544,11 @@
         {
           "go": "string",
           "json": "updated_at"
+        },
+        {
+          "go": "*TurnResult",
+          "json": "result",
+          "o": 1
         }
       ],
       "name": "Turn"
@@ -1488,8 +1556,81 @@
     {
       "fields": [
         {
+          "go": "string",
+          "json": "execution"
+        },
+        {
+          "go": "string",
+          "json": "delivery"
+        },
+        {
+          "go": "string",
+          "json": "reason"
+        },
+        {
+          "go": "string",
+          "json": "recovery"
+        },
+        {
+          "go": "TurnOutput",
+          "json": "output"
+        },
+        {
+          "go": "*TurnModelUsage",
+          "json": "last_model_usage",
+          "o": 1
+        }
+      ],
+      "name": "TurnResult"
+    },
+    {
+      "fields": [
+        {
+          "go": "uint32",
+          "json": "prompt_tokens"
+        },
+        {
+          "go": "uint32",
+          "json": "completion_tokens"
+        },
+        {
+          "go": "uint32",
+          "json": "total_tokens"
+        }
+      ],
+      "name": "TurnModelUsage"
+    },
+    {
+      "fields": [
+        {
+          "go": "int",
+          "json": "visible_text_chars"
+        },
+        {
+          "go": "bool",
+          "json": "has_plan"
+        },
+        {
+          "go": "int",
+          "json": "tool_calls"
+        },
+        {
+          "go": "int",
+          "json": "tool_results"
+        }
+      ],
+      "name": "TurnOutput"
+    },
+    {
+      "fields": [
+        {
           "go": "*AgentDelegation",
           "json": "delegation",
+          "o": 1
+        },
+        {
+          "go": "*TurnResult",
+          "json": "result",
           "o": 1
         },
         {
@@ -1806,6 +1947,11 @@
         {
           "go": "string",
           "json": "created_at",
+          "o": 1
+        },
+        {
+          "go": "*TurnResult",
+          "json": "result",
           "o": 1
         }
       ],
@@ -5272,12 +5418,53 @@
           "go": "string",
           "json": "workspace_root",
           "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "exact_root",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "include_snapshot",
+          "o": 1
         }
       ],
       "name": "GitSummaryRequest"
     },
     {
       "fields": [
+        {
+          "go": "string",
+          "json": "snapshot",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "detached"
+        },
+        {
+          "go": "bool",
+          "json": "unborn"
+        },
+        {
+          "go": "bool",
+          "json": "upstream_gone"
+        },
+        {
+          "go": "bool",
+          "json": "merge_in_progress"
+        },
+        {
+          "go": "[]string",
+          "json": "remotes",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "head",
+          "o": 1
+        },
         {
           "go": "string",
           "json": "branch",
@@ -5308,6 +5495,19 @@
       "fields": [
         {
           "go": "string",
+          "json": "original_path",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "unstaged"
+        },
+        {
+          "go": "bool",
+          "json": "conflicted"
+        },
+        {
+          "go": "string",
           "json": "path"
         },
         {
@@ -5323,6 +5523,16 @@
     },
     {
       "fields": [
+        {
+          "go": "string",
+          "json": "mode",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "original_path",
+          "o": 1
+        },
         {
           "go": "string",
           "json": "workspace_root",
@@ -5490,12 +5700,29 @@
           "go": "[GitRepoSummary]",
           "json": "repos",
           "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "scan_limited"
+        },
+        {
+          "go": "uint32",
+          "json": "worktree_version"
         }
       ],
       "name": "GitReposResult"
     },
     {
       "fields": [
+        {
+          "go": "bool",
+          "json": "submodule"
+        },
+        {
+          "go": "string",
+          "json": "error",
+          "o": 1
+        },
         {
           "go": "string",
           "json": "root"
@@ -5543,6 +5770,11 @@
       "fields": [
         {
           "go": "string",
+          "json": "expected_snapshot",
+          "o": 1
+        },
+        {
+          "go": "string",
           "json": "workspace_root",
           "o": 1
         },
@@ -5568,6 +5800,19 @@
         }
       ],
       "name": "GitCommitResult"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "workspace_root"
+        },
+        {
+          "go": "string",
+          "json": "operation"
+        }
+      ],
+      "name": "GitSyncRequest"
     },
     {
       "fields": [
@@ -5698,6 +5943,11 @@
     },
     {
       "fields": [
+        {
+          "go": "*string",
+          "json": "model_name",
+          "o": 1
+        },
         {
           "go": "string",
           "json": "message",

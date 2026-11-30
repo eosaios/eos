@@ -42,6 +42,8 @@ type ModelEntry struct {
 	SupportsImageGeneration bool   `json:"supports_image_generation,omitempty"`
 	SupportsVideoGeneration bool   `json:"supports_video_generation,omitempty"`
 	SupportsSpeechSynthesis bool   `json:"supports_speech_synthesis,omitempty"`
+	ContextWindow           int64  `json:"context_window,omitempty"`
+	MaxOutputTokens         int64  `json:"max_output_tokens,omitempty"`
 }
 
 // ThinkingConfig 思考模式全局配置

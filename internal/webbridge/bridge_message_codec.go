@@ -123,11 +123,19 @@ func chatMessageFromTurnGroup(msgs []adapter.SessionMessage) ChatMessage {
 	}
 	// 把 tool 结果消息（role=tool）的 content 回填到对应 tool_call item。
 	backfillToolResults(msgs, message.Items)
-	// 内核下发的未完成说明行：原因编在 item id 里，据此还原。
-	for _, item := range message.Items {
-		if reason := incompleteReasonFromItemID(item.ID); reason != "" {
-			message.IncompleteReason = reason
-			break
+	for _, source := range msgs {
+		if result := coreapi.DecodeTurnResult(source.Metadata["turn_result"]); result != nil {
+			message.TurnResult = result
+		}
+	}
+	if message.TurnResult != nil {
+		message.IncompleteReason = coreapi.TurnIncompleteReason(map[string]any{"result": message.TurnResult})
+	} else {
+		for _, item := range message.Items {
+			if reason := incompleteReasonFromItemID(item.ID); reason != "" {
+				message.IncompleteReason = reason
+				break
+			}
 		}
 	}
 
@@ -745,22 +753,25 @@ func backfillToolResults(msgs []adapter.SessionMessage, items []ThreadItem) {
 // 保留原文。历史会话据此还原命令输出：实时看到的和重新打开后看到的一致，
 // 旧会话无需迁移。正文不是这种形状（非命令类工具、被压缩成纯文本）时不动。
 func applyCanonicalCommandStreams(content string, result *ItemToolResult) {
-	if result == nil || toolHasStructuredStreams(result) {
+	if result == nil {
 		return
 	}
 	text := strings.TrimSpace(content)
 	if !strings.HasPrefix(text, "{") {
 		return
 	}
-	var envelope struct {
-		Output json.RawMessage `json:"output"`
-	}
-	if err := json.Unmarshal([]byte(text), &envelope); err != nil || len(envelope.Output) == 0 {
+	var envelope map[string]any
+	if err := json.Unmarshal([]byte(text), &envelope); err != nil {
 		return
 	}
-	var output map[string]any
-	if err := json.Unmarshal(envelope.Output, &output); err != nil {
-		return
+	output, _ := envelope["output"].(map[string]any)
+	if output == nil {
+		output = envelope
 	}
-	extractCommandStreams(map[string]any{"output": output}, result)
+	if result.Execution == nil {
+		extractToolExecution(output, result)
+	}
+	if !toolHasStructuredStreams(result) {
+		extractCommandStreams(map[string]any{"output": output}, result)
+	}
 }

@@ -218,13 +218,13 @@ func TestNetworkMemoryScreenshotGitSummaryDelegates(t *testing.T) {
 		t.Fatal("CaptureScreenshot 失败臂应报错")
 	}
 
-	// git 概览：成功映射（trim 透传）+ 空网关双臂。
+	// git 概览：成功映射（保留路径原文）+ 空网关双臂。
 	summary := s.GetWorkspaceGitSummary(" /ws ")
 	if !summary.Ok || len(summary.Changes) != 2 {
 		t.Fatalf("GetWorkspaceGitSummary = %+v", summary)
 	}
-	if summary.Changes[1].Path != "b.go" || summary.Changes[1].State != "added" {
-		t.Fatalf("changes 未 trim: %+v", summary.Changes[1])
+	if summary.Changes[1].Path != " b.go " || summary.Changes[1].State != " added " {
+		t.Fatalf("changes did not preserve the supplied path: %+v", summary.Changes[1])
 	}
 	extras.gitSummaryErr = errors.New("not a repo")
 	if got := s.GetWorkspaceGitSummary(""); got.Ok {

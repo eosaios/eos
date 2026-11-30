@@ -54,6 +54,7 @@ func runtimeSnapshotFromCoreAPI(snapshot coreapi.StateSnapshot) RuntimeSnapshot 
 			Status:    task.Status,
 			StartedAt: task.StartedAt,
 			Label:     task.Label,
+			Summary:   task.BackgroundSummary(),
 			CanKill:   task.CanKill,
 			Workspace: task.Workspace,
 		})
@@ -256,6 +257,7 @@ func BackgroundTasksFromCoreAPI(items []coreapi.TaskSnapshot) []BackgroundTask {
 			Status:    strings.TrimSpace(item.Status),
 			StartedAt: item.StartedAt,
 			Label:     strings.TrimSpace(item.Label),
+			Summary:   item.BackgroundSummary(),
 			CanKill:   item.CanKill,
 			Workspace: strings.TrimSpace(item.Workspace),
 		})

@@ -1439,7 +1439,7 @@ func (g *StdioGateway) CoreGitSummaryRPC(ctx context.Context, workspaceRoot stri
 // CoreGitReposRPC 枚举工作区相关仓库（主仓库 + 一级子仓库）及各自概览。
 func (g *StdioGateway) CoreGitReposRPC(ctx context.Context, workspaceRoot string) (coreapi.GitReposResult, error) {
 	var out coreapi.GitReposResult
-	req := coreapi.GitReposRequest{WorkspaceRoot: strings.TrimSpace(workspaceRoot)}
+	req := coreapi.GitReposRequest{WorkspaceRoot: workspaceRoot}
 	if err := g.client.Call(ctx, protocoljsonrpc.MethodGitRepos, req, &out); err != nil {
 		return coreapi.GitReposResult{}, err
 	}
@@ -1449,7 +1449,7 @@ func (g *StdioGateway) CoreGitReposRPC(ctx context.Context, workspaceRoot string
 // CoreGitStageRPC 暂存/取消暂存（all=true 处理全部，否则按 paths）。
 func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, workspaceRoot string, paths []string, all, unstage bool) error {
 	req := coreapi.GitStageRequest{
-		WorkspaceRoot: strings.TrimSpace(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
 		Paths:         paths,
 		All:           all,
 		Unstage:       unstage,
@@ -1461,7 +1461,7 @@ func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, workspaceRoot string
 func (g *StdioGateway) CoreGitCommitRPC(ctx context.Context, workspaceRoot, message string) (coreapi.GitCommitResult, error) {
 	var out coreapi.GitCommitResult
 	req := coreapi.GitCommitRequest{
-		WorkspaceRoot: strings.TrimSpace(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
 		Message:       message,
 	}
 	if err := g.client.Call(ctx, protocoljsonrpc.MethodGitCommit, req, &out); err != nil {

@@ -195,13 +195,13 @@ func TestGitOpsForwardingArms(t *testing.T) {
 			t.Fatalf("repos = %+v", repos)
 		}
 		card := repos.Repos[0]
-		if card.Root != "/ws/repo" || card.Name != "repo" || !card.Primary {
+		if card.Root != " /ws/repo " || card.Name != " repo " || !card.Primary {
 			t.Fatalf("card = %+v", card)
 		}
-		if card.Summary.Branch != "main" || card.Summary.Ahead != 2 || card.Summary.Behind != 1 {
+		if card.Summary.Branch != " main " || card.Summary.Ahead != 2 || card.Summary.Behind != 1 {
 			t.Fatalf("summary = %+v", card.Summary)
 		}
-		if len(card.Summary.Changes) != 1 || card.Summary.Changes[0].Path != "a.go" || !card.Summary.Changes[0].Staged {
+		if len(card.Summary.Changes) != 1 || card.Summary.Changes[0].Path != " a.go " || !card.Summary.Changes[0].Staged {
 			t.Fatalf("changes = %+v", card.Summary.Changes)
 		}
 	})

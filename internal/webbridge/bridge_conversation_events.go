@@ -1,6 +1,7 @@
 package webbridge
 
 import (
+	"github.com/eosaios/eos/pkg/coreapi"
 	"strings"
 	"time"
 
@@ -58,6 +59,16 @@ func (s *BridgeService) handleConversationEventLocked(frame conversationEventFra
 		case "turn.item_completed":
 			applyItemCompleted(assistantMsg, payload)
 			assistantMsg.IsPlaceholder = false
+		case "turn.completed", "turn.error", "turn.cancelled", "turn.interrupted":
+			if result := coreapi.DecodeTurnResult(payload["result"]); result != nil {
+				assistantMsg.TurnResult = result
+				if items, ok := payload["items"].([]any); ok {
+					for _, item := range items {
+						applyItemCompleted(assistantMsg, map[string]any{"item": item})
+					}
+				}
+				assistantMsg.IsPlaceholder = false
+			}
 		}
 	}
 
@@ -67,6 +78,16 @@ func (s *BridgeService) handleConversationEventLocked(frame conversationEventFra
 		s.handleConversationApprovalLocked(frame)
 	case frame.kind == "turn.token_usage":
 		s.handleConversationTokenUsageLocked(frame)
+	case frame.kind == "turn.background_wait":
+		const statusKey = "background-wait"
+		switch runtimeStringValue(payloadForItem(frame.event), "phase") {
+		case "waiting":
+			s.beginMessageStatusWithKey(frame.session, frame.assistantMessageID, statusKey, "正在等待后台任务退出…", "info")
+		case "settled":
+			s.setMessageStatusWithItemStateKey(frame.session, frame.assistantMessageID, statusKey, "后台任务等待结束。", "info", "streaming", "completed")
+		}
+		result.persist = false
+		result.emitBootstrap = true
 	case isPromptResolvedEvent(frame.kind):
 		// 内核侧主动 resolved（用户在别处决策、无人值守自动 deny 等）。
 		// 只清 s.prompts + 通知前端收起浮层，不重复发决策 RPC。
@@ -451,7 +472,7 @@ func (s *BridgeService) handleConversationTurnCompletedLocked(frame conversation
 	if isAutoSessionPlaceholderTitle(frame.session.Title) {
 		frame.session.Title = autoSessionTitle(frame.session, frame.input)
 	}
-	if wasRunning {
+	if wasRunning && incompleteReason == "" {
 		s.notifyRequestCompletedLocked(frame.session)
 	}
 }
@@ -485,6 +506,7 @@ func (s *BridgeService) handleConversationTokenUsageLocked(frame conversationEve
 		TotalTokens:      metadataInt64(payload["total_tokens"]),
 		LastPromptTokens: metadataInt64(payload["last_prompt_tokens"]),
 		ContextBreakdown: metadataBreakdown(payload["context_breakdown"]),
+		ContextBudget:    metadataContextBudget(payload["context_budget"]),
 	})
 }
 

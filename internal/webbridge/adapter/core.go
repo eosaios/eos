@@ -35,6 +35,7 @@ type BackgroundTask struct {
 	Status    string
 	StartedAt time.Time
 	Label     string
+	Summary   string
 	CanKill   bool
 	Logs      []string
 	Workspace string

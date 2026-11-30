@@ -57,7 +57,8 @@ type ChatMessage struct {
 	// 内容安全中止，或达到单轮步数上限。已生成的内容完整保留，消息本身已是终态；
 	// 界面据此在消息底部给说明与「继续」入口，不得按成功展示。
 	// 取值：max_output_tokens / content_filter / iteration_limit / unknown。
-	IncompleteReason string `json:"incompleteReason,omitempty"`
+	IncompleteReason string              `json:"incompleteReason,omitempty"`
+	TurnResult       *coreapi.TurnResult `json:"turnResult,omitempty"`
 	// Items 是结构化的 ThreadItem 列表。
 	// assistant 消息的思考/正文/工具调用各是独立 item，按 ID 累积，一旦显示不被覆盖。
 	// 历史会话重载时按 metadata.turn_id 合并多条 SessionMessage 重建此列表。
@@ -127,11 +128,21 @@ type ItemApprovalState struct {
 }
 
 // ItemToolResult 是 ThreadItem.ToolCall 的执行结果（从内核 ToolResult payload 提取）。
+type ToolExecution struct {
+	Phase      string `json:"phase,omitempty"`
+	Outcome    string `json:"outcome,omitempty"`
+	Effect     string `json:"effect,omitempty"`
+	ReasonCode string `json:"reasonCode,omitempty"`
+	Retry      string `json:"retry,omitempty"`
+}
+
 type ItemToolResult struct {
-	Status     string `json:"status,omitempty"`     // success | error | denied | ...
-	Output     string `json:"output,omitempty"`     // 工具输出（格式化后的可读文本）
-	Error      string `json:"error,omitempty"`      // 错误信息
-	DurationMS int64  `json:"durationMs,omitempty"` // 执行耗时
+	Execution  *ToolExecution `json:"execution,omitempty"`
+	ExitSignal *int           `json:"exitSignal,omitempty"`
+	Status     string         `json:"status,omitempty"`     // success | error | denied | ...
+	Output     string         `json:"output,omitempty"`     // 工具输出（格式化后的可读文本）
+	Error      string         `json:"error,omitempty"`      // 错误信息
+	DurationMS int64          `json:"durationMs,omitempty"` // 执行耗时
 	// Stdout/Stderr/ExitCode 是命令类工具的结构化结果（内核 output 里的
 	// stdout/stderr/exit_code）。Output 对 shell_exec 只有「shell exit N
 	// (cwd: …)」一行，真实 stdout 从未到达界面；这三个字段让对话区能
@@ -188,7 +199,17 @@ type TurnUsagePayload struct {
 	// 拿它当上下文占用会把占用环顶满到数倍窗口（占用口径 = last_token_usage）。
 	LastPromptTokens int64 `json:"lastPromptTokens"`
 	// ContextBreakdown 是上下文构成占比（旧内核无此字段时为 nil，浮层隐藏占比区）。
-	ContextBreakdown *ContextBreakdown `json:"contextBreakdown,omitempty"`
+	ContextBreakdown *ContextBreakdown   `json:"contextBreakdown,omitempty"`
+	ContextBudget    *ContextBudgetUsage `json:"contextBudget,omitempty"`
+}
+
+type ContextBudgetUsage struct {
+	EstimatedInputTokens int64  `json:"estimatedInputTokens"`
+	ContextWindow        int64  `json:"contextWindow,omitempty"`
+	OutputLimit          int64  `json:"outputLimit,omitempty"`
+	Tokenizer            string `json:"tokenizer"`
+	InputSource          string `json:"inputSource"`
+	CachedInputTokens    *int64 `json:"cachedInputTokens,omitempty"`
 }
 
 type RuntimeEvent struct {

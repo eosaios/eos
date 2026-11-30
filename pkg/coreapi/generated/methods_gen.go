@@ -180,6 +180,7 @@ const (
 	MethodGitRepos                      = "git/repos"
 	MethodGitStage                      = "git/stage"
 	MethodGitCommit                     = "git/commit"
+	MethodGitSync                       = "git/sync"
 	MethodGitPush                       = "git/push"
 	MethodGitMergeAbort                 = "git/merge_abort"
 	MethodGitSuggestMessage             = "git/suggest_message"
@@ -404,6 +405,7 @@ func CoreMethods() []string {
 		MethodGitRepos,
 		MethodGitStage,
 		MethodGitCommit,
+		MethodGitSync,
 		MethodGitPush,
 		MethodGitMergeAbort,
 		MethodGitSuggestMessage,
@@ -567,6 +569,7 @@ func MethodGroups() map[string][]string {
 			MethodGitRepos,
 			MethodGitStage,
 			MethodGitCommit,
+			MethodGitSync,
 			MethodGitPush,
 			MethodGitMergeAbort,
 			MethodGitSuggestMessage,

@@ -91,13 +91,30 @@ type SessionMessage struct {
 	Rollback   *TurnRollback     `json:"rollback,omitempty"`
 }
 
+type BackgroundExit struct {
+	Kind   string `json:"kind"`
+	Code   int    `json:"code,omitempty"`
+	Signal int    `json:"signal,omitempty"`
+}
+
+type BackgroundTaskInfo struct {
+	SessionID  string          `json:"session_id"`
+	TurnID     string          `json:"turn_id"`
+	AgentID    string          `json:"agent_id"`
+	RequestID  string          `json:"request_id"`
+	Dependency string          `json:"dependency"`
+	Purpose    string          `json:"purpose,omitempty"`
+	Exit       *BackgroundExit `json:"exit,omitempty"`
+}
+
 type TaskSnapshot struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind,omitempty"`
-	Status    string `json:"status"`
-	StartedAt string `json:"started_at"`
-	UpdatedAt string `json:"updated_at,omitempty"`
-	Label     string `json:"label,omitempty"`
+	ID         string              `json:"id"`
+	Kind       string              `json:"kind,omitempty"`
+	Status     string              `json:"status"`
+	StartedAt  string              `json:"started_at"`
+	UpdatedAt  string              `json:"updated_at,omitempty"`
+	Label      string              `json:"label,omitempty"`
+	Background *BackgroundTaskInfo `json:"background,omitempty"`
 }
 
 type Session struct {
@@ -184,15 +201,39 @@ type TurnRef struct {
 }
 
 type Turn struct {
-	ID        string `json:"id"`
-	SessionID string `json:"session_id"`
-	Status    string `json:"status"`
-	StartedAt string `json:"started_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID        string      `json:"id"`
+	SessionID string      `json:"session_id"`
+	Status    string      `json:"status"`
+	StartedAt string      `json:"started_at"`
+	UpdatedAt string      `json:"updated_at"`
+	Result    *TurnResult `json:"result,omitempty"`
+}
+
+type TurnResult struct {
+	Execution      string          `json:"execution"`
+	Delivery       string          `json:"delivery"`
+	Reason         string          `json:"reason"`
+	Recovery       string          `json:"recovery"`
+	Output         TurnOutput      `json:"output"`
+	LastModelUsage *TurnModelUsage `json:"last_model_usage,omitempty"`
+}
+
+type TurnModelUsage struct {
+	PromptTokens     uint32 `json:"prompt_tokens"`
+	CompletionTokens uint32 `json:"completion_tokens"`
+	TotalTokens      uint32 `json:"total_tokens"`
+}
+
+type TurnOutput struct {
+	VisibleTextChars int  `json:"visible_text_chars"`
+	HasPlan          bool `json:"has_plan"`
+	ToolCalls        int  `json:"tool_calls"`
+	ToolResults      int  `json:"tool_results"`
 }
 
 type Agent struct {
 	Delegation    *AgentDelegation `json:"delegation,omitempty"`
+	Result        *TurnResult      `json:"result,omitempty"`
 	ID            string           `json:"id"`
 	ParentAgentID string           `json:"parent_agent_id,omitempty"`
 	RoleID        string           `json:"role_id"`
@@ -281,9 +322,10 @@ type AgentRunResponse struct {
 }
 
 type AgentMailboxEntry struct {
-	FromAgentID string `json:"from_agent_id,omitempty"`
-	Body        string `json:"body,omitempty"`
-	CreatedAt   string `json:"created_at,omitempty"`
+	FromAgentID string      `json:"from_agent_id,omitempty"`
+	Body        string      `json:"body,omitempty"`
+	CreatedAt   string      `json:"created_at,omitempty"`
+	Result      *TurnResult `json:"result,omitempty"`
 }
 
 type AgentToolRequest struct {
@@ -1303,24 +1345,38 @@ type GitStatusRequest struct {
 }
 
 type GitSummaryRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	WorkspaceRoot   string `json:"workspace_root,omitempty"`
+	ExactRoot       bool   `json:"exact_root,omitempty"`
+	IncludeSnapshot bool   `json:"include_snapshot,omitempty"`
 }
 
 type GitSummaryResult struct {
-	Branch   string      `json:"branch,omitempty"`
-	Upstream string      `json:"upstream,omitempty"`
-	Ahead    uint32      `json:"ahead"`
-	Behind   uint32      `json:"behind"`
-	Changes  []GitChange `json:"changes,omitempty"`
+	Snapshot        string      `json:"snapshot,omitempty"`
+	Detached        bool        `json:"detached"`
+	Unborn          bool        `json:"unborn"`
+	UpstreamGone    bool        `json:"upstream_gone"`
+	MergeInProgress bool        `json:"merge_in_progress"`
+	Remotes         []string    `json:"remotes,omitempty"`
+	Head            string      `json:"head,omitempty"`
+	Branch          string      `json:"branch,omitempty"`
+	Upstream        string      `json:"upstream,omitempty"`
+	Ahead           uint32      `json:"ahead"`
+	Behind          uint32      `json:"behind"`
+	Changes         []GitChange `json:"changes,omitempty"`
 }
 
 type GitChange struct {
-	Path   string `json:"path"`
-	State  string `json:"state"`
-	Staged bool   `json:"staged"`
+	OriginalPath string `json:"original_path,omitempty"`
+	Unstaged     bool   `json:"unstaged"`
+	Conflicted   bool   `json:"conflicted"`
+	Path         string `json:"path"`
+	State        string `json:"state"`
+	Staged       bool   `json:"staged"`
 }
 
 type GitDiffRequest struct {
+	Mode          string `json:"mode,omitempty"`
+	OriginalPath  string `json:"original_path,omitempty"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 	Path          string `json:"path,omitempty"`
 }
@@ -1375,14 +1431,18 @@ type GitReposRequest struct {
 }
 
 type GitReposResult struct {
-	Repos []GitRepoSummary `json:"repos,omitempty"`
+	Repos           []GitRepoSummary `json:"repos,omitempty"`
+	ScanLimited     bool             `json:"scan_limited"`
+	WorktreeVersion uint32           `json:"worktree_version"`
 }
 
 type GitRepoSummary struct {
-	Root    string           `json:"root"`
-	Name    string           `json:"name,omitempty"`
-	Primary bool             `json:"primary"`
-	Summary GitSummaryResult `json:"summary"`
+	Submodule bool             `json:"submodule"`
+	Error     string           `json:"error,omitempty"`
+	Root      string           `json:"root"`
+	Name      string           `json:"name,omitempty"`
+	Primary   bool             `json:"primary"`
+	Summary   GitSummaryResult `json:"summary"`
 }
 
 type GitStageRequest struct {
@@ -1393,13 +1453,19 @@ type GitStageRequest struct {
 }
 
 type GitCommitRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
-	Message       string `json:"message,omitempty"`
+	ExpectedSnapshot string `json:"expected_snapshot,omitempty"`
+	WorkspaceRoot    string `json:"workspace_root,omitempty"`
+	Message          string `json:"message,omitempty"`
 }
 
 type GitCommitResult struct {
 	Hash   string `json:"hash,omitempty"`
 	Branch string `json:"branch,omitempty"`
+}
+
+type GitSyncRequest struct {
+	WorkspaceRoot string `json:"workspace_root"`
+	Operation     string `json:"operation"`
 }
 
 type GitPushRequest struct {
@@ -1441,6 +1507,7 @@ type GitSuggestMessageRequest struct {
 }
 
 type GitSuggestMessageResult struct {
+	ModelName    string             `json:"model_name,omitempty"`
 	Message      string             `json:"message,omitempty"`
 	InputSha256  string             `json:"input_sha256,omitempty"`
 	Payer        string             `json:"payer,omitempty"`

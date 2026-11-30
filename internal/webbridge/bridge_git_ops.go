@@ -6,25 +6,31 @@ package webbridge
 // 商业使用请联系版权人获得商业授权。
 
 import (
+	"context"
 	"strings"
+
+	"github.com/eosaios/eos/pkg/coreapi"
 )
 
 // WorkspaceGitRepoCard 是提交/推送操作台里单个仓库的卡片：仓库根、显示名、
 // 是否主仓库 + 与顶栏徽标同构的概览。
 type WorkspaceGitRepoCard struct {
-	Root    string              `json:"root"`
-	Name    string              `json:"name,omitempty"`
-	Primary bool                `json:"primary"`
-	Summary WorkspaceGitSummary `json:"summary"`
+	Submodule bool                `json:"submodule"`
+	Root      string              `json:"root"`
+	Name      string              `json:"name,omitempty"`
+	Primary   bool                `json:"primary"`
+	Summary   WorkspaceGitSummary `json:"summary"`
 }
 
 // WorkspaceGitRepos 是 git 操作台的数据源。Ok=false 表示内核过旧（无
 // git/repos 方法）或查询失败：前端静默隐藏操作台，只保留顶栏徽标；
 // Ok=true 且 Repos 为空表示当前工作区没有 git 仓库。
 type WorkspaceGitRepos struct {
-	Ok    bool                   `json:"ok"`
-	Error string                 `json:"error,omitempty"`
-	Repos []WorkspaceGitRepoCard `json:"repos"`
+	WorktreeVersion uint32                 `json:"worktreeVersion"`
+	ScanLimited     bool                   `json:"scanLimited"`
+	Ok              bool                   `json:"ok"`
+	Error           string                 `json:"error,omitempty"`
+	Repos           []WorkspaceGitRepoCard `json:"repos"`
 }
 
 // GetWorkspaceGitRepos 枚举工作区相关仓库（主仓库 + 一级子仓库）及各自
@@ -37,35 +43,23 @@ func (s *BridgeService) GetWorkspaceGitRepos(workspaceRoot string) WorkspaceGitR
 	if gateway == nil {
 		return WorkspaceGitRepos{}
 	}
-	result, err := gateway.CoreGitReposRPC(coreCtx(), strings.TrimSpace(workspaceRoot))
+	result, err := gateway.CoreGitReposRPC(coreCtx(), workspaceRoot)
 	if err != nil {
 		return WorkspaceGitRepos{Error: err.Error()}
 	}
 	repos := make([]WorkspaceGitRepoCard, 0, len(result.Repos))
 	for _, repo := range result.Repos {
-		changes := make([]WorkspaceGitChange, 0, len(repo.Summary.Changes))
-		for _, change := range repo.Summary.Changes {
-			changes = append(changes, WorkspaceGitChange{
-				Path:   strings.TrimSpace(change.Path),
-				State:  strings.TrimSpace(change.State),
-				Staged: change.Staged,
-			})
+		summary := workspaceGitSummary(repo.Summary)
+		if repo.Error != "" {
+			summary.Ok = false
+			summary.Error = repo.Error
 		}
 		repos = append(repos, WorkspaceGitRepoCard{
-			Root:    strings.TrimSpace(repo.Root),
-			Name:    strings.TrimSpace(repo.Name),
-			Primary: repo.Primary,
-			Summary: WorkspaceGitSummary{
-				Ok:       true,
-				Branch:   strings.TrimSpace(repo.Summary.Branch),
-				Upstream: strings.TrimSpace(repo.Summary.Upstream),
-				Ahead:    int(repo.Summary.Ahead),
-				Behind:   int(repo.Summary.Behind),
-				Changes:  changes,
-			},
+			Root: repo.Root, Name: repo.Name, Primary: repo.Primary, Submodule: repo.Submodule, Summary: summary,
 		})
 	}
-	return WorkspaceGitRepos{Ok: true, Repos: repos}
+	return WorkspaceGitRepos{Ok: true, Repos: repos, ScanLimited: result.ScanLimited, WorktreeVersion: result.WorktreeVersion}
+
 }
 
 // GitOpResult 是无返回值 git 操作（暂存/放弃合并）的统一结果。
@@ -106,7 +100,7 @@ func (s *BridgeService) GitStage(workspaceRoot string, paths []string, all, unst
 	if gateway == nil {
 		return GitOpResult{}
 	}
-	if err := gateway.CoreGitStageRPC(coreCtx(), strings.TrimSpace(workspaceRoot), paths, all, unstage); err != nil {
+	if err := gateway.CoreGitStageRPC(coreCtx(), workspaceRoot, paths, all, unstage); err != nil {
 		return GitOpResult{Error: err.Error()}
 	}
 	return GitOpResult{Ok: true}
@@ -122,7 +116,7 @@ func (s *BridgeService) GitCommit(workspaceRoot, message string) GitCommitOpResu
 	if gateway == nil {
 		return GitCommitOpResult{}
 	}
-	result, err := gateway.CoreGitCommitRPC(coreCtx(), strings.TrimSpace(workspaceRoot), message)
+	result, err := gateway.CoreGitCommitRPC(coreCtx(), workspaceRoot, message)
 	if err != nil {
 		return GitCommitOpResult{GitOpResult: GitOpResult{Error: err.Error()}}
 	}
@@ -172,4 +166,63 @@ func (s *BridgeService) GitAbortMerge(workspaceRoot string) GitOpResult {
 		return GitOpResult{Error: err.Error()}
 	}
 	return GitOpResult{Ok: true}
+}
+
+type gitWorktreeGateway interface {
+	CoreGitRepoRPC(context.Context, string) (coreapi.GitSummaryResult, error)
+	CoreGitWorktreeDiffRPC(context.Context, coreapi.GitDiffRequest) (coreapi.GitTextResult, error)
+	CoreGitSyncRPC(context.Context, coreapi.GitSyncRequest) (coreapi.GitPushResult, error)
+	CoreGitCommitReviewedRPC(context.Context, coreapi.GitCommitRequest) (coreapi.GitCommitResult, error)
+}
+
+type GitDiffOpResult struct {
+	GitOpResult
+	Text string `json:"text"`
+}
+
+func (s *BridgeService) GetWorkspaceGitRepo(root string) WorkspaceGitSummary {
+	gateway, ok := s.runtimeGatewayClient().(gitWorktreeGateway)
+	if !ok {
+		return WorkspaceGitSummary{Error: "Git service unavailable"}
+	}
+	result, err := gateway.CoreGitRepoRPC(coreCtx(), root)
+	if err != nil {
+		return WorkspaceGitSummary{Error: err.Error()}
+	}
+	return workspaceGitSummary(result)
+}
+
+func (s *BridgeService) GitWorktreeDiff(root, path, mode, originalPath string) GitDiffOpResult {
+	gateway, ok := s.runtimeGatewayClient().(gitWorktreeGateway)
+	if !ok {
+		return GitDiffOpResult{GitOpResult: GitOpResult{Error: "Git service unavailable"}}
+	}
+	result, err := gateway.CoreGitWorktreeDiffRPC(coreCtx(), coreapi.GitDiffRequest{WorkspaceRoot: root, Path: path, Mode: mode, OriginalPath: originalPath})
+	if err != nil {
+		return GitDiffOpResult{GitOpResult: GitOpResult{Error: err.Error()}}
+	}
+	return GitDiffOpResult{GitOpResult: GitOpResult{Ok: true}, Text: result.Text}
+}
+
+func (s *BridgeService) GitSync(root, operation string) GitOpResult {
+	gateway, ok := s.runtimeGatewayClient().(gitWorktreeGateway)
+	if !ok {
+		return GitOpResult{Error: "Git service unavailable"}
+	}
+	if _, err := gateway.CoreGitSyncRPC(coreCtx(), coreapi.GitSyncRequest{WorkspaceRoot: root, Operation: operation}); err != nil {
+		return GitOpResult{Error: err.Error()}
+	}
+	return GitOpResult{Ok: true}
+}
+
+func (s *BridgeService) GitCommitReviewed(root, message, snapshot string) GitCommitOpResult {
+	gateway, ok := s.runtimeGatewayClient().(gitWorktreeGateway)
+	if !ok || snapshot == "" {
+		return GitCommitOpResult{GitOpResult: GitOpResult{Error: "No reviewed Git index snapshot is available"}}
+	}
+	result, err := gateway.CoreGitCommitReviewedRPC(coreCtx(), coreapi.GitCommitRequest{WorkspaceRoot: root, Message: message, ExpectedSnapshot: snapshot})
+	if err != nil {
+		return GitCommitOpResult{GitOpResult: GitOpResult{Error: err.Error()}}
+	}
+	return GitCommitOpResult{GitOpResult: GitOpResult{Ok: true}, Hash: result.Hash, Branch: result.Branch}
 }

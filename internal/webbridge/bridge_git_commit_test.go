@@ -109,13 +109,12 @@ func TestGenerateCommitMessageSendsTheRoutingAndReturnsTheCharge(t *testing.T) {
 	if routing == nil {
 		t.Fatal("no routing reached the kernel")
 	}
-	if requests[0].WorkspaceRoot != "/repo" {
+	if requests[0].WorkspaceRoot != " /repo " {
 		t.Errorf("workspace root = %q", requests[0].WorkspaceRoot)
 	}
 	for field, got := range map[string]string{
 		"policy":          routing.Policy,
 		"byok model":      routing.ByokModel,
-		"session":         routing.SessionID,
 		"no-session mode": routing.NoSessionMode,
 		"request key":     routing.RequestKey,
 		"ack":             routing.Ack,
@@ -124,6 +123,9 @@ func TestGenerateCommitMessageSendsTheRoutingAndReturnsTheCharge(t *testing.T) {
 		if got == "" {
 			t.Errorf("%s did not reach the kernel", field)
 		}
+	}
+	if routing.SessionID != "" {
+		t.Error("workspace commit generation used a conversation model")
 	}
 	if routing.Probe {
 		t.Error("a generation was sent as a probe")

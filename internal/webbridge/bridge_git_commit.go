@@ -19,6 +19,7 @@ import (
 // 用户的辅助任务设置；requestKey 由界面为每一次逻辑生成新建（重试复用，
 // 重新生成换新）。
 type GitCommitMessageRequest struct {
+	Locale        string `json:"locale,omitempty"`
 	WorkspaceRoot string `json:"workspaceRoot,omitempty"`
 	SessionID     string `json:"sessionId,omitempty"`
 	RequestKey    string `json:"requestKey,omitempty"`
@@ -44,6 +45,7 @@ type CommitMessageConsent struct {
 // GitCommitMessageResult 是生成结果。失败时 Code 是内核给出的稳定原因码
 // （AI_*），Error 是供排查的说明；界面按 Code 显示自己的文案。
 type GitCommitMessageResult struct {
+	ModelName    string `json:"modelName,omitempty"`
 	Ok           bool   `json:"ok"`
 	Error        string `json:"error,omitempty"`
 	Code         string `json:"code,omitempty"`
@@ -61,6 +63,7 @@ type GitCommitMessageResult struct {
 
 // CommitMessageRouteResult 是路由询问的结果：这次生成将由谁付费。
 type CommitMessageRouteResult struct {
+	ModelName   string `json:"modelName,omitempty"`
 	Ok          bool   `json:"ok"`
 	Error       string `json:"error,omitempty"`
 	Code        string `json:"code,omitempty"`
@@ -97,14 +100,16 @@ var gitCommitCalls = struct {
 // 这些原因下再试一次有意义；其余（未登录、未订阅、积分不足、未选模型等）
 // 要用户先处理，界面不应把它表现成「重试即可」。
 var gitCommitRetryable = map[string]bool{
-	"AI_UPSTREAM_FAILED":     true,
-	"AI_INVALID_OUTPUT":      true,
-	"AI_PENDING":             true,
-	"AI_BUSY":                true,
-	"AI_MANAGED_UNAVAILABLE": true,
-	"AI_MANAGED_UNREACHABLE": true,
-	"AI_BYOK_FAILED":         true,
-	"AI_BYOK_TIMEOUT":        true,
+	"AI_BYOK_NETWORK":         true,
+	"AI_RESPONSE_INTERRUPTED": true,
+	"AI_UPSTREAM_FAILED":      true,
+	"AI_INVALID_OUTPUT":       true,
+	"AI_PENDING":              true,
+	"AI_BUSY":                 true,
+	"AI_MANAGED_UNAVAILABLE":  true,
+	"AI_MANAGED_UNREACHABLE":  true,
+	"AI_BYOK_FAILED":          true,
+	"AI_BYOK_TIMEOUT":         true,
 }
 
 // CommitMessageRoute 问内核：按当前设置，这次生成将由谁付费。不调用任何模型，
@@ -116,6 +121,7 @@ func (s *BridgeService) CommitMessageRoute(request GitCommitMessageRequest) Comm
 	result := s.commitMessage(request, commitMessageRoute)
 	return CommitMessageRouteResult{
 		Ok:          result.Ok,
+		ModelName:   result.ModelName,
 		Error:       result.Error,
 		Code:        result.Code,
 		Retryable:   result.Retryable,
@@ -143,6 +149,10 @@ func (s *BridgeService) commitMessage(request GitCommitMessageRequest, mode comm
 	key := strings.TrimSpace(request.RequestKey)
 	if key != "" {
 		gitCommitCalls.Lock()
+		if _, active := gitCommitCalls.cancel[key]; active {
+			gitCommitCalls.Unlock()
+			return GitCommitMessageResult{Code: "AI_BUSY", Retryable: true, Error: "generation already in progress"}
+		}
 		gitCommitCalls.cancel[key] = cancel
 		gitCommitCalls.Unlock()
 		defer func() {
@@ -179,9 +189,7 @@ func (s *BridgeService) CancelCommitMessage(requestKey string) CommitMessageCanc
 	key := strings.TrimSpace(requestKey)
 	gitCommitCalls.Lock()
 	cancel, waiting := gitCommitCalls.cancel[key]
-	if waiting {
-		delete(gitCommitCalls.cancel, key)
-	}
+
 	gitCommitCalls.Unlock()
 	if waiting {
 		cancel()
@@ -197,9 +205,9 @@ func commitWireRequest(request GitCommitMessageRequest, mode commitMessageMode) 
 		policy = AuxiliaryPolicyAuto
 	}
 	routing := &coreapi.GitSuggestRouting{
-		Policy:        policy,
-		ByokModel:     strings.TrimSpace(request.ByokModel),
-		SessionID:     strings.TrimSpace(request.SessionID),
+		Policy:    policy,
+		ByokModel: strings.TrimSpace(request.ByokModel),
+
 		NoSessionMode: strings.TrimSpace(request.NoSessionMode),
 		RequestKey:    strings.TrimSpace(request.RequestKey),
 		Ack:           strings.TrimSpace(request.Ack),
@@ -211,7 +219,8 @@ func commitWireRequest(request GitCommitMessageRequest, mode commitMessageMode) 
 		routing.ExpectedPayer = ""
 	}
 	return coreapi.GitSuggestMessageRequest{
-		WorkspaceRoot: strings.TrimSpace(request.WorkspaceRoot),
+		WorkspaceRoot: request.WorkspaceRoot,
+		Locale:        request.Locale,
 		Routing:       routing,
 	}
 }
@@ -219,6 +228,7 @@ func commitWireRequest(request GitCommitMessageRequest, mode commitMessageMode) 
 func commitResult(result coreapi.GitSuggestMessageResult) GitCommitMessageResult {
 	out := GitCommitMessageResult{
 		Ok:           true,
+		ModelName:    result.ModelName,
 		Message:      strings.TrimSpace(result.Message),
 		Payer:        strings.TrimSpace(result.Payer),
 		CreditsMicro: result.CreditsMicro,

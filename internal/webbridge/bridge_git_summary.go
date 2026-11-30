@@ -7,6 +7,8 @@ package webbridge
 
 import (
 	"strings"
+
+	"github.com/eosaios/eos/pkg/coreapi"
 )
 
 // WorkspaceGitSummary 是顶栏「未提交/未推送」徽标的数据源：工作区所在
@@ -14,21 +16,32 @@ import (
 // 非 git 工作区或查询失败，前端静默隐藏徽标（对齐 gitBranchReadOnly 的
 // 零噪音语义，不向用户报错）。
 type WorkspaceGitSummary struct {
-	Ok       bool                 `json:"ok"`
-	Branch   string               `json:"branch,omitempty"`
-	Upstream string               `json:"upstream,omitempty"`
-	Ahead    int                  `json:"ahead"`
-	Behind   int                  `json:"behind"`
-	Changes  []WorkspaceGitChange `json:"changes"`
+	Snapshot        string               `json:"snapshot,omitempty"`
+	Error           string               `json:"error,omitempty"`
+	Detached        bool                 `json:"detached"`
+	Unborn          bool                 `json:"unborn"`
+	UpstreamGone    bool                 `json:"upstreamGone"`
+	MergeInProgress bool                 `json:"mergeInProgress"`
+	Remotes         []string             `json:"remotes,omitempty"`
+	Head            string               `json:"head,omitempty"`
+	Ok              bool                 `json:"ok"`
+	Branch          string               `json:"branch,omitempty"`
+	Upstream        string               `json:"upstream,omitempty"`
+	Ahead           int                  `json:"ahead"`
+	Behind          int                  `json:"behind"`
+	Changes         []WorkspaceGitChange `json:"changes"`
 }
 
 // WorkspaceGitChange 是一条未提交变更（state 为 porcelain 状态：
 // untracked / M / A / D 等；staged 取 porcelain 首字符非空格，即已进
 // 暂存区——「M」单字符形态无法区分已/未暂存，以 staged 字段为准）。
 type WorkspaceGitChange struct {
-	Path   string `json:"path"`
-	State  string `json:"state"`
-	Staged bool   `json:"staged"`
+	OriginalPath string `json:"originalPath,omitempty"`
+	Unstaged     bool   `json:"unstaged"`
+	Conflicted   bool   `json:"conflicted"`
+	Path         string `json:"path"`
+	State        string `json:"state"`
+	Staged       bool   `json:"staged"`
 }
 
 // GetWorkspaceGitSummary 查询指定工作区的 git 概览；workspaceRoot 为空
@@ -45,20 +58,20 @@ func (s *BridgeService) GetWorkspaceGitSummary(workspaceRoot string) WorkspaceGi
 	if err != nil {
 		return WorkspaceGitSummary{}
 	}
+	return workspaceGitSummary(result)
+}
+
+func workspaceGitSummary(result coreapi.GitSummaryResult) WorkspaceGitSummary {
 	changes := make([]WorkspaceGitChange, 0, len(result.Changes))
 	for _, change := range result.Changes {
 		changes = append(changes, WorkspaceGitChange{
-			Path:   strings.TrimSpace(change.Path),
-			State:  strings.TrimSpace(change.State),
-			Staged: change.Staged,
+			Path: change.Path, State: change.State, Staged: change.Staged,
+			OriginalPath: change.OriginalPath, Unstaged: change.Unstaged, Conflicted: change.Conflicted,
 		})
 	}
 	return WorkspaceGitSummary{
-		Ok:       true,
-		Branch:   strings.TrimSpace(result.Branch),
-		Upstream: strings.TrimSpace(result.Upstream),
-		Ahead:    int(result.Ahead),
-		Behind:   int(result.Behind),
-		Changes:  changes,
+		Ok: true, Snapshot: result.Snapshot, Branch: result.Branch, Upstream: result.Upstream, Ahead: int(result.Ahead),
+		Behind: int(result.Behind), Changes: changes, Detached: result.Detached, Unborn: result.Unborn,
+		UpstreamGone: result.UpstreamGone, MergeInProgress: result.MergeInProgress, Remotes: result.Remotes, Head: result.Head,
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/eosaios/eos/pkg/coreapi/generated"
@@ -1515,24 +1516,36 @@ type GitStatusRequest struct {
 }
 
 type GitChange struct {
-	Path  string `json:"path"`
-	State string `json:"state"`
+	OriginalPath string `json:"original_path,omitempty"`
+	Unstaged     bool   `json:"unstaged"`
+	Conflicted   bool   `json:"conflicted"`
+	Path         string `json:"path"`
+	State        string `json:"state"`
 	// Staged 取 porcelain XY 的 X 位（首个字符）非空格；untracked 恒为 false。
 	Staged bool `json:"staged"`
 }
 
 type GitSummaryRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	IncludeSnapshot bool   `json:"include_snapshot,omitempty"`
+	ExactRoot       bool   `json:"exact_root,omitempty"`
+	WorkspaceRoot   string `json:"workspace_root,omitempty"`
 }
 
 // GitSummaryResult 是仓库工作区概览：upstream 为空表示无上游
 // （未 push 过的分支 / detached HEAD），ahead/behind 此时为 0。
 type GitSummaryResult struct {
-	Branch   string      `json:"branch,omitempty"`
-	Upstream string      `json:"upstream,omitempty"`
-	Ahead    uint32      `json:"ahead"`
-	Behind   uint32      `json:"behind"`
-	Changes  []GitChange `json:"changes,omitempty"`
+	Snapshot        string      `json:"snapshot,omitempty"`
+	Detached        bool        `json:"detached"`
+	Unborn          bool        `json:"unborn"`
+	UpstreamGone    bool        `json:"upstream_gone"`
+	MergeInProgress bool        `json:"merge_in_progress"`
+	Remotes         []string    `json:"remotes,omitempty"`
+	Head            string      `json:"head,omitempty"`
+	Branch          string      `json:"branch,omitempty"`
+	Upstream        string      `json:"upstream,omitempty"`
+	Ahead           uint32      `json:"ahead"`
+	Behind          uint32      `json:"behind"`
+	Changes         []GitChange `json:"changes,omitempty"`
 }
 
 type GitReposRequest struct {
@@ -1542,14 +1555,18 @@ type GitReposRequest struct {
 // GitRepoSummary 是工作区相关仓库（主仓库 + 一级子仓库）的单项概览；
 // primary 标记主仓库（工作区自身或其外层所在仓库，恒排第一）。
 type GitRepoSummary struct {
-	Root    string           `json:"root"`
-	Name    string           `json:"name,omitempty"`
-	Primary bool             `json:"primary"`
-	Summary GitSummaryResult `json:"summary"`
+	Submodule bool             `json:"submodule"`
+	Error     string           `json:"error,omitempty"`
+	Root      string           `json:"root"`
+	Name      string           `json:"name,omitempty"`
+	Primary   bool             `json:"primary"`
+	Summary   GitSummaryResult `json:"summary"`
 }
 
 type GitReposResult struct {
-	Repos []GitRepoSummary `json:"repos,omitempty"`
+	WorktreeVersion uint32           `json:"worktree_version"`
+	ScanLimited     bool             `json:"scan_limited"`
+	Repos           []GitRepoSummary `json:"repos,omitempty"`
 }
 
 type GitStageRequest struct {
@@ -1560,8 +1577,9 @@ type GitStageRequest struct {
 }
 
 type GitCommitRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
-	Message       string `json:"message,omitempty"`
+	ExpectedSnapshot string `json:"expected_snapshot,omitempty"`
+	WorkspaceRoot    string `json:"workspace_root,omitempty"`
+	Message          string `json:"message,omitempty"`
 }
 
 type GitCommitResult struct {
@@ -1571,6 +1589,11 @@ type GitCommitResult struct {
 
 type GitPushRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
+}
+
+type GitSyncRequest struct {
+	WorkspaceRoot string `json:"workspace_root"`
+	Operation     string `json:"operation"`
 }
 
 // GitPushResult.Status 取值：pushed / merged_then_pushed / conflict /
@@ -1612,6 +1635,7 @@ type GitSuggestMessageRequest struct {
 }
 
 type GitSuggestMessageResult struct {
+	ModelName    string             `json:"model_name,omitempty"`
 	Message      string             `json:"message,omitempty"`
 	InputSha256  string             `json:"input_sha256,omitempty"`
 	Payer        string             `json:"payer,omitempty"`
@@ -1623,6 +1647,8 @@ type GitSuggestMessageResult struct {
 }
 
 type GitDiffRequest struct {
+	OriginalPath  string `json:"original_path,omitempty"`
+	Mode          string `json:"mode,omitempty"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 	Path          string `json:"path,omitempty"`
 }
@@ -1823,19 +1849,38 @@ type ApplyRollbackRequest struct {
 }
 
 type TaskSnapshot struct {
-	ID        string         `json:"id"`
-	Kind      string         `json:"kind,omitempty"`
-	Status    string         `json:"status"`
-	StartedAt time.Time      `json:"started_at"`
-	UpdatedAt time.Time      `json:"updated_at,omitempty"`
-	EndedAt   time.Time      `json:"ended_at,omitempty"`
-	Label     string         `json:"label,omitempty"`
-	Summary   string         `json:"summary,omitempty"`
-	CanKill   bool           `json:"can_kill"`
-	CanResume bool           `json:"can_resume,omitempty"`
-	CanClose  bool           `json:"can_close,omitempty"`
-	Workspace string         `json:"workspace,omitempty"`
-	Metadata  map[string]any `json:"metadata,omitempty"`
+	ID         string                        `json:"id"`
+	Kind       string                        `json:"kind,omitempty"`
+	Status     string                        `json:"status"`
+	StartedAt  time.Time                     `json:"started_at"`
+	UpdatedAt  time.Time                     `json:"updated_at,omitempty"`
+	EndedAt    time.Time                     `json:"ended_at,omitempty"`
+	Label      string                        `json:"label,omitempty"`
+	Summary    string                        `json:"summary,omitempty"`
+	CanKill    bool                          `json:"can_kill"`
+	CanResume  bool                          `json:"can_resume,omitempty"`
+	CanClose   bool                          `json:"can_close,omitempty"`
+	Workspace  string                        `json:"workspace,omitempty"`
+	Metadata   map[string]any                `json:"metadata,omitempty"`
+	Background *generated.BackgroundTaskInfo `json:"background,omitempty"`
+}
+
+func (t TaskSnapshot) BackgroundSummary() string {
+	if t.Summary != "" {
+		return t.Summary
+	}
+	if t.Background == nil {
+		return ""
+	}
+	if exit := t.Background.Exit; exit != nil {
+		switch exit.Kind {
+		case "code":
+			return fmt.Sprintf("Exit code %d", exit.Code)
+		case "signal":
+			return fmt.Sprintf("Exited on signal %d", exit.Signal)
+		}
+	}
+	return t.Background.Purpose
 }
 
 type TodoItem struct {
@@ -1855,21 +1900,23 @@ type Session struct {
 }
 
 type Turn struct {
-	ID        string    `json:"id"`
-	SessionID string    `json:"session_id"`
-	Status    string    `json:"status"`
-	StartedAt time.Time `json:"started_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        string      `json:"id"`
+	SessionID string      `json:"session_id"`
+	Status    string      `json:"status"`
+	StartedAt time.Time   `json:"started_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+	Result    *TurnResult `json:"result,omitempty"`
 }
 
 type Agent struct {
-	ID            string    `json:"id"`
-	ParentAgentID string    `json:"parent_agent_id,omitempty"`
-	RoleID        string    `json:"role_id"`
-	Task          string    `json:"task,omitempty"`
-	Status        string    `json:"status"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            string      `json:"id"`
+	ParentAgentID string      `json:"parent_agent_id,omitempty"`
+	RoleID        string      `json:"role_id"`
+	Task          string      `json:"task,omitempty"`
+	Status        string      `json:"status"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+	Result        *TurnResult `json:"result,omitempty"`
 }
 
 type AgentRunResult struct {
@@ -1887,9 +1934,10 @@ type AgentToolResult struct {
 }
 
 type AgentMailboxMessage struct {
-	FromAgentID string    `json:"from_agent_id,omitempty"`
-	Body        string    `json:"body"`
-	CreatedAt   time.Time `json:"created_at"`
+	FromAgentID string      `json:"from_agent_id,omitempty"`
+	Body        string      `json:"body"`
+	CreatedAt   time.Time   `json:"created_at"`
+	Result      *TurnResult `json:"result,omitempty"`
 }
 
 // NetworkRecord is a Dev Core HTTP diagnostic with protocol categories and counts.

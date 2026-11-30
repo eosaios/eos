@@ -10,6 +10,23 @@ import (
 	"testing"
 )
 
+func TestBackgroundWaitAndInterruptKeepRuntimeStatusAccurate(t *testing.T) {
+	s, session := incompleteBridge()
+	s.handleConversationEventLocked(incompleteFrame(session, "turn.background_wait", map[string]any{"phase": "waiting"}))
+	msg := findSessionMessageByID(session, "assistant-1")
+	if row := lastStatusItem(msg); msg.State != "waiting" || row == nil || row.Status != "waiting" {
+		t.Fatalf("background wait did not produce an active status: %+v", msg)
+	}
+	s.handleConversationEventLocked(incompleteFrame(session, "turn.background_wait", map[string]any{"phase": "settled"}))
+	if row := lastStatusItem(msg); msg.State != "streaming" || row == nil || row.Status != "completed" || len(msg.Items) != 1 {
+		t.Fatalf("status did not settle in place: %+v", msg)
+	}
+	s.handleConversationEventLocked(incompleteFrame(session, "turn.interrupted", map[string]any{"tool_shutdown_pending": true}))
+	if row := lastStatusItem(msg); session.Running || !session.NeedsAttention || row == nil || !strings.Contains(row.Text, "核实工具是否退出") {
+		t.Fatalf("interrupt did not preserve pending tool shutdown: %+v", msg)
+	}
+}
+
 // 未完成的原因挂在消息上，并随会话保存、重载不丢：原因编在内核说明行的
 // item id 里，重载时据此还原。
 func TestIncompleteReasonIsMarkedAndSurvivesReload(t *testing.T) {
@@ -72,5 +89,21 @@ func TestIncompleteReasonFromItemID(t *testing.T) {
 		if got := incompleteReasonFromItemID(tc.id); got != tc.want {
 			t.Fatalf("incompleteReasonFromItemID(%q) = %q, want %q", tc.id, got, tc.want)
 		}
+	}
+}
+
+func TestAuthoritativeTerminalRecoversMissingItemEvents(t *testing.T) {
+	s, session := incompleteBridge()
+	s.handleConversationEventLocked(incompleteFrame(session, "turn.completed", map[string]any{
+		"status": "completed",
+		"result": map[string]any{"execution": "paused", "delivery": "partial", "reason": "provider_paused", "recovery": "unavailable"},
+		"items":  []any{map[string]any{"id": "turn-1_msg_1", "kind": "agent_message", "text": "committed partial output"}},
+	}))
+	msg := findSessionMessageByID(session, "assistant-1")
+	if msg.IncompleteReason != "provider_paused" || msg.TurnResult == nil || msg.TurnResult.Delivery != "partial" {
+		t.Fatalf("result not projected: %+v", msg)
+	}
+	if len(msg.Items) != 1 || msg.Items[0].Text != "committed partial output" || session.Running {
+		t.Fatalf("terminal did not reconcile missing streamed item: %+v", msg)
 	}
 }
