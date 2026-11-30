@@ -98,13 +98,16 @@ type BackgroundExit struct {
 }
 
 type BackgroundTaskInfo struct {
-	SessionID  string          `json:"session_id"`
-	TurnID     string          `json:"turn_id"`
-	AgentID    string          `json:"agent_id"`
-	RequestID  string          `json:"request_id"`
-	Dependency string          `json:"dependency"`
-	Purpose    string          `json:"purpose,omitempty"`
-	Exit       *BackgroundExit `json:"exit,omitempty"`
+	SessionID       string          `json:"session_id"`
+	TurnID          string          `json:"turn_id"`
+	AgentID         string          `json:"agent_id"`
+	RequestID       string          `json:"request_id"`
+	Dependency      string          `json:"dependency"`
+	Purpose         string          `json:"purpose,omitempty"`
+	Replaces        string          `json:"replaces,omitempty"`
+	ExpectedOutcome string          `json:"expected_outcome,omitempty"`
+	CommandOutcome  string          `json:"command_outcome,omitempty"`
+	Exit            *BackgroundExit `json:"exit,omitempty"`
 }
 
 type TaskSnapshot struct {
@@ -210,18 +213,28 @@ type Turn struct {
 }
 
 type TurnResult struct {
-	Execution      string          `json:"execution"`
-	Delivery       string          `json:"delivery"`
-	Reason         string          `json:"reason"`
-	Recovery       string          `json:"recovery"`
-	Output         TurnOutput      `json:"output"`
-	LastModelUsage *TurnModelUsage `json:"last_model_usage,omitempty"`
+	Execution        string                `json:"execution"`
+	Delivery         string                `json:"delivery"`
+	Reason           string                `json:"reason"`
+	Recovery         string                `json:"recovery"`
+	Output           TurnOutput            `json:"output"`
+	DeliveryBlockers []TurnDeliveryBlocker `json:"delivery_blockers,omitempty"`
+	LastModelUsage   *TurnModelUsage       `json:"last_model_usage,omitempty"`
 }
 
 type TurnModelUsage struct {
 	PromptTokens     uint32 `json:"prompt_tokens"`
 	CompletionTokens uint32 `json:"completion_tokens"`
 	TotalTokens      uint32 `json:"total_tokens"`
+}
+
+type TurnDeliveryBlocker struct {
+	TaskID          string `json:"task_id"`
+	Condition       string `json:"condition"`
+	State           string `json:"state"`
+	ExitCode        int    `json:"exit_code,omitempty"`
+	CommandOutcome  string `json:"command_outcome,omitempty"`
+	ExpectedOutcome string `json:"expected_outcome,omitempty"`
 }
 
 type TurnOutput struct {
