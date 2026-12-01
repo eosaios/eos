@@ -312,6 +312,7 @@ func runtimeStateSyncEventTypes() []string {
 		"tool.approval_required",
 		"tool.executing",
 		"tool.executed",
+		"tool.not_dispatched",
 		"tool.sandbox_denied",
 		"approval.responded",
 		"agent.input",
