@@ -213,13 +213,14 @@ type Turn struct {
 }
 
 type TurnResult struct {
-	Execution        string                `json:"execution"`
-	Delivery         string                `json:"delivery"`
-	Reason           string                `json:"reason"`
-	Recovery         string                `json:"recovery"`
-	Output           TurnOutput            `json:"output"`
-	DeliveryBlockers []TurnDeliveryBlocker `json:"delivery_blockers,omitempty"`
-	LastModelUsage   *TurnModelUsage       `json:"last_model_usage,omitempty"`
+	Execution           string                `json:"execution"`
+	Delivery            string                `json:"delivery"`
+	Reason              string                `json:"reason"`
+	Recovery            string                `json:"recovery"`
+	Output              TurnOutput            `json:"output"`
+	DeliveryBlockers    []TurnDeliveryBlocker `json:"delivery_blockers,omitempty"`
+	ResponseDisposition string                `json:"response_disposition,omitempty"`
+	LastModelUsage      *TurnModelUsage       `json:"last_model_usage,omitempty"`
 }
 
 type TurnModelUsage struct {
