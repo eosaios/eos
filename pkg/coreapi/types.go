@@ -1380,10 +1380,14 @@ type CostItem struct {
 	TotalTokens       *int      `json:"total_tokens,omitempty"`
 	// ContextInputTokens 是该 turn 最近一次请求的真实 prompt tokens ≈ 上下文规模；
 	// InputTokens 是各步累加的计费口径（多轮 ReAct 会远超窗口，不能当占用展示）。
-	ContextInputTokens *int     `json:"context_input_tokens,omitempty"`
-	CostUSD            *float64 `json:"cost_usd,omitempty"`
-	UsageKnown         bool     `json:"usage_known"`
-	CostKnown          bool     `json:"cost_known"`
+	ContextInputTokens *int `json:"context_input_tokens,omitempty"`
+	// LastRequestCachedInputTokens 与 ContextInputTokens 属于同一次请求。
+	LastRequestCachedInputTokens *int     `json:"last_request_cached_input_tokens,omitempty"`
+	SessionID                    string   `json:"session_id,omitempty"`
+	TurnID                       string   `json:"turn_id,omitempty"`
+	CostUSD                      *float64 `json:"cost_usd,omitempty"`
+	UsageKnown                   bool     `json:"usage_known"`
+	CostKnown                    bool     `json:"cost_known"`
 }
 
 type VersionItem struct {
