@@ -131,18 +131,26 @@ def verify(cli, core_dir, catalog_manifest=None):
                     raise RuntimeError(f"{name}: CLI did not resolve expected core {expected_core}\n{report}")
                 if hashlib.sha256(expected_core.read_bytes()).hexdigest() != expected_hash:
                     raise RuntimeError(f"{name}: embedded/selected core differs from archive core")
+                # Keep this wire-format and packaged-runtime check independent of
+                # the conservative budget for models without a declared window.
+                config = state / "model-config.json"
+                env["EOS_CONFIG_PATH"] = str(config)
+
+                def save_models(entries, active):
+                    models = [{"name": entry, "model": wire, "provider": "custom",
+                               "api_base": env["EOS_API_BASE"], "api_key": "loopback-fixture-only",
+                               "format": "openai_chat", "context_window": 128000, "enabled": True}
+                              for entry, wire in entries]
+                    configuration = json.dumps({"models": models, "active_model": active})
+                    config.write_text(configuration)
+                    (home / ".eos.json").write_text(configuration)
+
+                save_models([("mimo-null-fixture", "mimo-null-fixture")], "mimo-null-fixture")
                 for args in (["exec", "你是什么模型？", "--output", "json", "--timeout", "30s"], ["--print", "你好", "--output-format", "json"]):
                     output = json.loads(run(executable, args, workspace, env))
                     if output.get("content") != ANSWER or "error" in output:
                         raise RuntimeError(f"{name}: wrong conversation result: {output}")
-                models = [{"name": entry, "model": wire, "provider": "custom",
-                           "api_base": env["EOS_API_BASE"], "api_key": "loopback-fixture-only",
-                           "format": "openai_chat", "enabled": True}
-                          for entry, wire in [("default", "default-wire"), ("requested", "requested-wire")]]
-                config = state / "model-config.json"
-                config.write_text(json.dumps({"models": models, "active_model": "default"}))
-                env["EOS_CONFIG_PATH"] = str(config)
-                (home / ".eos.json").write_text(config.read_text())
+                save_models([("default", "default-wire"), ("requested", "requested-wire")], "default")
                 # Reuse one workspace/session: metadata must follow its override,
                 # and an explicit exec override must replace a previous print one.
                 for mode, entry in [("print", "requested"), ("exec", "default"), ("exec", "requested")]:
