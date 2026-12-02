@@ -1173,24 +1173,38 @@ type SetApprovalModeRequest struct {
 	SessionID string `json:"session_id,omitempty"`
 }
 
+type ModelCapabilityMetadata struct {
+	SupportsVision          *bool    `json:"supports_vision,omitempty"`
+	SupportsTools           *bool    `json:"supports_tools,omitempty"`
+	SupportsReasoningEffort *bool    `json:"supports_reasoning_effort,omitempty"`
+	ContextWindow           *int64   `json:"context_window,omitempty"`
+	InputTokenLimit         *int64   `json:"input_token_limit,omitempty"`
+	OutputTokenLimit        *int64   `json:"output_token_limit,omitempty"`
+	MaxOutputTokens         *int64   `json:"max_output_tokens,omitempty"`
+	ReasoningMode           string   `json:"reasoning_mode,omitempty"`
+	ReasoningLevels         []string `json:"reasoning_levels,omitempty"`
+}
+
 type ModelConfig struct {
-	Name                    string   `json:"name"`
-	APIBase                 string   `json:"api_base,omitempty"`
-	APIKeyMasked            string   `json:"api_key_masked,omitempty"`
-	Model                   string   `json:"model,omitempty"`
-	Source                  string   `json:"source,omitempty"`
-	Active                  bool     `json:"active"`
-	SupportsReasoningEffort bool     `json:"supports_reasoning_effort"`
-	SupportsVision          bool     `json:"supports_vision"`
-	SupportsTools           bool     `json:"supports_tools"`
-	ReasoningLevels         []string `json:"reasoning_levels"`
-	ProviderID              string   `json:"provider_id,omitempty"`
-	Format                  string   `json:"format,omitempty"`
-	PresetID                string   `json:"preset_id,omitempty"`
-	ContextWindow           int64    `json:"context_window,omitempty"`
-	EditKind                string   `json:"edit_kind,omitempty"`
-	CanEdit                 bool     `json:"can_edit"`
-	CanDelete               bool     `json:"can_delete"`
+	Name                    string                   `json:"name"`
+	APIBase                 string                   `json:"api_base,omitempty"`
+	APIKeyMasked            string                   `json:"api_key_masked,omitempty"`
+	Model                   string                   `json:"model,omitempty"`
+	Source                  string                   `json:"source,omitempty"`
+	Active                  bool                     `json:"active"`
+	SupportsReasoningEffort bool                     `json:"supports_reasoning_effort"`
+	SupportsVision          bool                     `json:"supports_vision"`
+	SupportsTools           bool                     `json:"supports_tools"`
+	EffectiveCapabilities   *ModelCapabilityMetadata `json:"effective_capabilities,omitempty"`
+	ConfiguredCapabilities  *ModelCapabilityMetadata `json:"configured_capabilities,omitempty"`
+	ReasoningLevels         []string                 `json:"reasoning_levels"`
+	ProviderID              string                   `json:"provider_id,omitempty"`
+	Format                  string                   `json:"format,omitempty"`
+	PresetID                string                   `json:"preset_id,omitempty"`
+	ContextWindow           int64                    `json:"context_window,omitempty"`
+	EditKind                string                   `json:"edit_kind,omitempty"`
+	CanEdit                 bool                     `json:"can_edit"`
+	CanDelete               bool                     `json:"can_delete"`
 }
 
 type ModelProviderOption struct {

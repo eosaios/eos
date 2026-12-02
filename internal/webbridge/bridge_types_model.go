@@ -1,16 +1,20 @@
 package webbridge
 
+import "github.com/eosaios/eos/pkg/coreapi"
+
 // Model 域 DTO：模型卡片、上下文快照、provider/preset 目录、保存请求。
 // JSON 字段语义与前端契约一致，仅做类型归属拆分。
 
 type ModelCard struct {
-	Name                    string `json:"name"`
-	APIBase                 string `json:"apiBase"`
-	APIKeyMasked            string `json:"apiKeyMasked"`
-	Model                   string `json:"model"`
-	Source                  string `json:"source"`
-	Active                  bool   `json:"active"`
-	SupportsReasoningEffort bool   `json:"supportsReasoningEffort"`
+	EffectiveCapabilities   *coreapi.ModelCapabilityMetadata `json:"effectiveCapabilities,omitempty"`
+	ConfiguredCapabilities  *coreapi.ModelCapabilityMetadata `json:"configuredCapabilities,omitempty"`
+	Name                    string                           `json:"name"`
+	APIBase                 string                           `json:"apiBase"`
+	APIKeyMasked            string                           `json:"apiKeyMasked"`
+	Model                   string                           `json:"model"`
+	Source                  string                           `json:"source"`
+	Active                  bool                             `json:"active"`
+	SupportsReasoningEffort bool                             `json:"supportsReasoningEffort"`
 	// ReasoningLevels 思考档位（空 = 未标注，前端回落通用四档；
 	// wire 档位词汇：off/auto/minimal/low/medium/high/xhigh/max）。
 	ReasoningLevels []string `json:"reasoningLevels"`

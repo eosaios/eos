@@ -1403,6 +1403,8 @@ type ModeSnapshot struct {
 	ReasoningLevel string `json:"reasoning_level,omitempty"`
 }
 
+type ModelCapabilityMetadata = generated.ModelCapabilityMetadata
+
 type ModelConfig struct {
 	Label                   string `json:"label,omitempty"`
 	Name                    string `json:"name"`
@@ -1414,12 +1416,14 @@ type ModelConfig struct {
 	SupportsReasoningEffort bool   `json:"supports_reasoning_effort"`
 	// ReasoningLevels 思考档位（空 = 未标注，前端回落通用四档；
 	// wire 档位词汇见内核 protocol model.rs：off/auto/minimal/low/medium/high/xhigh/max）。
-	ReasoningLevels []string `json:"reasoning_levels"`
-	SupportsVision  bool     `json:"supports_vision"`
-	SupportsTools   bool     `json:"supports_tools"`
-	ProviderID      string   `json:"provider_id,omitempty"`
-	Format          string   `json:"format,omitempty"`
-	PresetID        string   `json:"preset_id,omitempty"`
+	ReasoningLevels        []string                 `json:"reasoning_levels"`
+	SupportsVision         bool                     `json:"supports_vision"`
+	SupportsTools          bool                     `json:"supports_tools"`
+	EffectiveCapabilities  *ModelCapabilityMetadata `json:"effective_capabilities,omitempty"`
+	ConfiguredCapabilities *ModelCapabilityMetadata `json:"configured_capabilities,omitempty"`
+	ProviderID             string                   `json:"provider_id,omitempty"`
+	Format                 string                   `json:"format,omitempty"`
+	PresetID               string                   `json:"preset_id,omitempty"`
 	// ContextWindow 上下文窗口（tokens）。0 = 未标注（自定义/旧数据）；内核 model/list 按目录回填。
 	ContextWindow int64  `json:"context_window,omitempty"`
 	EditKind      string `json:"edit_kind,omitempty"`

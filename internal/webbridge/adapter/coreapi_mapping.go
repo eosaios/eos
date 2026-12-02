@@ -278,6 +278,8 @@ func modelConfigsFromCoreAPI(items []coreapi.ModelConfig) []ModelConfig {
 			SupportsReasoningEffort: item.SupportsReasoningEffort,
 			ReasoningLevels:         append([]string(nil), item.ReasoningLevels...),
 			SupportsVision:          item.SupportsVision,
+			EffectiveCapabilities:   item.EffectiveCapabilities,
+			ConfiguredCapabilities:  item.ConfiguredCapabilities,
 			SupportsTools:           item.SupportsTools,
 			ProviderID:              strings.TrimSpace(item.ProviderID),
 			Format:                  strings.TrimSpace(item.Format),

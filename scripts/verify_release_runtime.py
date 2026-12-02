@@ -58,11 +58,21 @@ def run(cli, args, workspace, env):
     return result.stdout
 
 
-def verify(cli, core_dir):
+def verify(cli, core_dir, catalog_manifest=None):
     manifest = json.loads((core_dir / "manifest.json").read_text())
     expected_hash = manifest["sha256"].removeprefix("sha256:")
     if hashlib.sha256((core_dir / manifest["binary"]).read_bytes()).hexdigest() != expected_hash:
         raise RuntimeError("archive core does not match its manifest")
+    if catalog_manifest:
+        batch = json.loads(catalog_manifest.read_text())
+        embedded = json.loads(subprocess.check_output(
+            [str(core_dir / manifest["binary"]), "--model-catalog-manifest"], timeout=15,
+        ))
+        if embedded.get("schema_version") != 2 or any(
+            embedded.get(field) != batch.get(field) for field in ("sha256", "revision", "source_revision")
+        ):
+            raise RuntimeError("CLI Core catalog differs from the frozen build batch")
+        print(f'PASS embedded model catalog: {embedded["revision"]} {embedded["sha256"]}', flush=True)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
     server.models_seen = []
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -162,5 +172,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", required=True, type=Path)
     parser.add_argument("--core-dir", required=True, type=Path)
+    parser.add_argument("--model-catalog-manifest", type=Path)
     options = parser.parse_args()
-    verify(options.cli.resolve(), options.core_dir.resolve())
+    verify(options.cli.resolve(), options.core_dir.resolve(), options.model_catalog_manifest)

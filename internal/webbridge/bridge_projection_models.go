@@ -45,6 +45,8 @@ func (s *BridgeService) loadModels() []ModelCard {
 			SupportsReasoningEffort: item.SupportsReasoningEffort,
 			ReasoningLevels:         append([]string(nil), item.ReasoningLevels...),
 			SupportsVision:          item.SupportsVision,
+			EffectiveCapabilities:   item.EffectiveCapabilities,
+			ConfiguredCapabilities:  item.ConfiguredCapabilities,
 			SupportsTools:           item.SupportsTools,
 			ProviderID:              item.ProviderID,
 			Format:                  item.Format,

@@ -77,16 +77,18 @@ type ModelConfig struct {
 	Active                  bool
 	SupportsReasoningEffort bool
 	// 思考档位（空 = 未标注，前端回落通用四档）。
-	ReasoningLevels []string
-	SupportsVision  bool
-	SupportsTools   bool
-	ProviderID      string
-	Format          string
-	PresetID        string
-	ContextWindow   int64
-	EditKind        string
-	CanEdit         bool
-	CanDelete       bool
+	ReasoningLevels        []string
+	SupportsVision         bool
+	SupportsTools          bool
+	EffectiveCapabilities  *coreapi.ModelCapabilityMetadata
+	ConfiguredCapabilities *coreapi.ModelCapabilityMetadata
+	ProviderID             string
+	Format                 string
+	PresetID               string
+	ContextWindow          int64
+	EditKind               string
+	CanEdit                bool
+	CanDelete              bool
 }
 
 type ModelProviderOption struct {
