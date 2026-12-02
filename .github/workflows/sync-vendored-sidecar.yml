@@ -23,16 +23,16 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "只构建单个目标（留空构建全部 5 个）"
+        description: "只构建单个目标（all 构建全部 5 个）"
         type: choice
         options:
-          - ""
+          - all
           - x86_64-pc-windows-gnu
           - x86_64-apple-darwin
           - aarch64-apple-darwin
           - x86_64-unknown-linux-gnu
           - aarch64-unknown-linux-gnu
-        default: ""
+        default: all
       core_repo:
         description: "eos-core-rs 仓库（owner/name），默认用 secret EOS_CORE_REPO"
         required: false
@@ -41,6 +41,10 @@ on:
         description: "固定 eos-core-rs 提交或 ref（默认 main）"
         required: false
         default: "main"
+      development_catalog:
+        description: "使用测试站目录（仅用于开发批次）"
+        type: boolean
+        default: false
       bypass_cache:
         description: "跳过 rust-cache 全量重编（诊断缓存污染交叉编译产物）"
         type: boolean
@@ -57,6 +61,14 @@ permissions:
   contents: write   # sync job 需 push 回 eos-cli 仓库
 
 jobs:
+  catalog:
+    uses: ./.github/workflows/model-catalog.yml
+    with:
+      development: ${{ inputs.development_catalog }}
+    secrets:
+      EOS_CORE_PAT: ${{ secrets.EOS_CORE_PAT }}
+      EOS_MODEL_CATALOG_BUILD_TOKEN: ${{ secrets[inputs.development_catalog && 'EOS_DEV_MODEL_CATALOG_BUILD_TOKEN' || 'EOS_MODEL_CATALOG_BUILD_TOKEN'] }}
+
   # ── resolve：按 input 过滤 target，动态生成 build matrix ──
   # （job 级 if: 不允许引用 matrix 上下文——此前的一处文件级错误，
   #   GitHub 校验直接拒绝整个 workflow，表现为每次 push 都产生 0s 失败。
@@ -71,7 +83,7 @@ jobs:
         env:
           TARGET: ${{ github.event.inputs.target }}
         run: |
-          if [ -z "$TARGET" ]; then
+          if [ -z "$TARGET" ] || [ "$TARGET" = all ]; then
             echo 'targets=["x86_64-pc-windows-gnu","x86_64-apple-darwin","aarch64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu"]' >> "$GITHUB_OUTPUT"
           else
             echo "targets=[\"$TARGET\"]" >> "$GITHUB_OUTPUT"
@@ -80,7 +92,7 @@ jobs:
   # ── build：各 target 在原生 runner 编译 + 签名打包 + 上传 artifact ──
   build:
     name: Build (${{ matrix.target }})
-    needs: resolve
+    needs: [resolve, catalog]
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -122,6 +134,11 @@ jobs:
           ref: ${{ inputs.core_ref || 'main' }}
           token: ${{ secrets.EOS_CORE_PAT }}   # 私有仓需 PAT，公开仓留空即可
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-model-catalog
+          path: model-catalog
+
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
 
@@ -138,36 +155,22 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build (release)
+        env:
+          EOS_FROZEN_MODEL_CATALOG: ${{ github.workspace }}/model-catalog/model-catalog.json
         run: cargo build --release --target ${{ matrix.target }} -p eos-core-bin
 
-      # 内置 catalog 完整性门禁：编译产物必须含当前源码的 MiniMax anthropic
-      # 端点字面量。2026-08-20 实测 x86_64-apple-darwin 交叉编译产物缺失该
-      # 字符串（原生 arm64 / gnu / windows 均正常），已定位到工具链层且无
-      # Intel 设备跟进，产品决策暂搁置：该目标门禁降级为告警，不阻塞其余
-      # 平台的 vendored 同步；其余目标缺失/陈旧仍 fail-fast。
-      - name: Verify builtin catalog marker in built binary
+      - name: Verify frozen catalog in sidecar
         shell: bash
         run: |
           set -euo pipefail
           exe="target/${{ matrix.target }}/release/eos-core"
           if [ "${{ matrix.target }}" = "x86_64-pc-windows-gnu" ]; then exe="${exe}.exe"; fi
-          echo "checking: $exe"
-          fail_hard=true
-          if [ "${{ matrix.target }}" = "x86_64-apple-darwin" ]; then
-            fail_hard=false
-            echo "::notice::darwin-amd64 为已知交叉编译异常目标（2026-08-20），catalog 门禁降级为告警"
-          fi
-          if grep -aq 'api.minimaxi.com/anthropic/v1' "$exe"; then
-            msg="内置 catalog 是旧版（含 anthropic/v1 旧端点）——疑似非当前源码构建"
-            if $fail_hard; then echo "::error::$msg"; exit 1; else echo "::warning::$msg"; fi
-          fi
-          if ! grep -aq 'api.minimaxi.com/anthropic' "$exe"; then
-            msg="内置 catalog 端点字面量缺失（交叉编译/链接异常）"
-            count="$(grep -aoc minimaxi "$exe" || echo 0)"
-            if $fail_hard; then echo "::error::$msg"; echo "minimaxi 出现次数: $count"; exit 1
-            else echo "::warning::$msg (minimaxi 出现次数: $count)"; fi
-          fi
-          echo "catalog marker check done"
+          python3 - "$exe" <<'PY'
+          import json, pathlib, sys
+          manifest = json.loads(pathlib.Path('model-catalog/model-catalog-manifest.json').read_bytes())
+          if manifest['sha256'].encode() not in pathlib.Path(sys.argv[1]).read_bytes():
+              raise SystemExit('Core does not contain the frozen EOS catalog')
+          PY
 
       - name: Sign and package
         shell: pwsh

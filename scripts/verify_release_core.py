@@ -26,13 +26,14 @@ def resolve(version, pins_file, core_ref='', sidecar_run_id=''):
     return core_ref or 'main', sidecar_run_id
 
 
-def verify(version, pins_file, core_dir):
+def verify(version, pins_file, core_dir, catalog_manifest=None):
     pins = beta_pins(version, pins_file)
     manifest = json.loads((core_dir / 'manifest.json').read_text())
     binary = core_dir / manifest['binary']
     if binary.parent != core_dir:
         raise ValueError('Sidecar binary must be inside its target directory')
-    actual = hashlib.sha256(binary.read_bytes()).hexdigest()
+    binary_data = binary.read_bytes()
+    actual = hashlib.sha256(binary_data).hexdigest()
     if actual != manifest['sha256'].removeprefix('sha256:'):
         raise ValueError('Sidecar bytes differ from the signed manifest')
     if pins:
@@ -40,8 +41,18 @@ def verify(version, pins_file, core_dir):
             raise ValueError('Sidecar source differs from the frozen Beta core')
         if actual != pins['core_sha256'][manifest['target']]:
             raise ValueError('Sidecar digest differs from the frozen signed build')
-    return {'cli_version': version, 'core_source_commit': manifest.get('source_commit'),
-            'core_target': manifest['target'], 'core_sha256': actual}
+    result = {'cli_version': version, 'core_source_commit': manifest.get('source_commit'),
+              'core_target': manifest['target'], 'core_sha256': actual}
+    if catalog_manifest:
+        batch = json.loads(catalog_manifest.read_bytes())
+        digest = batch.get('sha256', '')
+        if (batch.get('schema_version') != 2 or not isinstance(digest, str)
+                or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest)):
+            raise ValueError('Frozen model catalog manifest is invalid')
+        if digest.encode('ascii') not in binary_data:
+            raise ValueError('Sidecar catalog differs from the frozen release batch')
+        result['model_catalog_sha256'] = digest
+    return result
 
 
 def main():
@@ -51,11 +62,12 @@ def main():
     parser.add_argument('--core-ref', default='')
     parser.add_argument('--sidecar-run-id', default='')
     parser.add_argument('--core-dir', type=Path)
+    parser.add_argument('--model-catalog-manifest', type=Path)
     parser.add_argument('--write-pair', type=Path)
     parser.add_argument('--cli-commit')
     args = parser.parse_args()
     if args.core_dir:
-        pair = verify(args.version, args.pins, args.core_dir)
+        pair = verify(args.version, args.pins, args.core_dir, args.model_catalog_manifest)
         if args.write_pair:
             if not args.cli_commit:
                 parser.error('--write-pair requires --cli-commit')

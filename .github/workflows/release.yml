@@ -38,7 +38,14 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  catalog:
+    uses: ./.github/workflows/model-catalog.yml
+    secrets:
+      EOS_CORE_PAT: ${{ secrets.EOS_CORE_PAT }}
+      EOS_MODEL_CATALOG_BUILD_TOKEN: ${{ secrets.EOS_MODEL_CATALOG_BUILD_TOKEN }}
+
   build:
+    needs: catalog
     name: build (${{ matrix.goos }}/${{ matrix.goarch }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -77,6 +84,11 @@ jobs:
           python3 scripts/verify_release_core.py --version "$RELEASE_VERSION" \
             --core-ref "$INPUT_CORE_REF" --sidecar-run-id "$INPUT_SIDECAR_RUN_ID" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-model-catalog
+          path: model-catalog
+
       - name: Checkout eos-core-rs (private)
         if: ${{ !contains(inputs.version || github.ref_name, '-beta.') && !steps.release.outputs.sidecar_run_id }}
         uses: actions/checkout@v4
@@ -111,6 +123,8 @@ jobs:
       - name: Build sidecar (release)
         if: ${{ !contains(inputs.version || github.ref_name, '-beta.') && !steps.release.outputs.sidecar_run_id }}
         working-directory: eos-core-rs
+        env:
+          EOS_FROZEN_MODEL_CATALOG: ${{ github.workspace }}/model-catalog/model-catalog.json
         run: cargo build --release --target ${{ matrix.triple }} -p eos-core-bin
 
       - name: Sign and package sidecar
@@ -202,7 +216,10 @@ jobs:
           mkdir -p "dist/$STAGE/core/${{ matrix.triple }}"
           python3 scripts/verify_release_core.py --version "$VERSION" \
             --core-dir "eos-core-rs/pkg/coreapi/sidecar/core/${{ matrix.triple }}" \
+            --model-catalog-manifest model-catalog/model-catalog-manifest.json \
             --cli-commit "$COMMIT" --write-pair "dist/$STAGE/release-pair.json"
+          cp model-catalog/model-catalog-manifest.json "dist/$STAGE/"
+          cp model-catalog/MODELS-DEV-LICENSE "dist/$STAGE/MODEL-CATALOG-LICENSE.txt"
           # 目标三元组显式下发（native runner 上与宿主一致；darwin/amd64 为交叉）。
           export CGO_ENABLED=1 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }}
           if [ "${{ matrix.goos }}/${{ matrix.goarch }}" = "darwin/amd64" ]; then
@@ -228,7 +245,8 @@ jobs:
           if [ "${{ matrix.goos }}/${{ matrix.goarch }}" != "darwin/amd64" ]; then
             python3 scripts/verify_release_runtime.py \
               --cli "dist/$STAGE/$BIN" \
-              --core-dir "dist/$STAGE/core/${{ matrix.triple }}"
+              --core-dir "dist/$STAGE/core/${{ matrix.triple }}" \
+              --model-catalog-manifest "dist/$STAGE/model-catalog-manifest.json"
           fi
           cd dist
           if [ "$GOOS_T" = "windows" ]; then
