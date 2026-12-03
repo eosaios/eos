@@ -101,10 +101,9 @@ type LSPService interface {
 }
 
 type ConfigService interface {
-	GetRules(context.Context) (string, error)
-	RulesSnapshot(context.Context) (RulesSnapshot, error)
-	SaveRules(context.Context, SaveRulesRequest) error
-	ResetRules(context.Context) error
+	InstructionsSnapshot(context.Context, InstructionsRequest) (InstructionsSnapshot, error)
+	SaveInstructions(context.Context, SaveInstructionsRequest) (InstructionDocument, error)
+	InitInstructions(context.Context, InstructionsRequest) (InstructionDocument, error)
 	GetSettings(context.Context) (Settings, error)
 	SaveSettings(context.Context, Settings) error
 }
@@ -423,10 +422,11 @@ type LSPLanguageRequest struct {
 	Language string `json:"language,omitempty"`
 }
 
-type SaveRulesRequest struct {
-	Scope   string `json:"scope,omitempty"`
-	Content string `json:"content"`
-}
+type InstructionsRequest = generated.InstructionsRequest
+type SaveInstructionsRequest = generated.SaveInstructionsRequest
+type InstructionDocument = generated.InstructionDocument
+type InstructionFileSource = generated.InstructionFileSource
+type InstructionsSnapshot = generated.InstructionsSnapshot
 
 type SetExtensionEnabledRequest struct {
 	Name    string `json:"name"`
@@ -1127,19 +1127,6 @@ type Settings struct {
 	// PromptTimeoutSecs 是询问（审批/问询）等待超时秒数（nil/0 = 一直等待）。
 	// 超时后内核自动响应：审批拒绝、问询选 (Recommended) 项。
 	PromptTimeoutSecs *int64 `json:"prompt_timeout_secs,omitempty"`
-}
-
-type RuleDocument struct {
-	Scope     string    `json:"scope,omitempty"`
-	Path      string    `json:"path,omitempty"`
-	Content   string    `json:"content,omitempty"`
-	Exists    bool      `json:"exists"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
-}
-
-type RulesSnapshot struct {
-	ActiveRoot string         `json:"active_root,omitempty"`
-	Documents  []RuleDocument `json:"documents,omitempty"`
 }
 
 type PermissionSnapshot struct {

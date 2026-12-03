@@ -457,22 +457,37 @@ func (a *CoreClientAdapter) SaveSettings(ctx context.Context, s settings.Setting
 	return a.engine.Config().SaveSettings(ctx, coreAPISettingsFromInternal(s))
 }
 
-func (a *CoreClientAdapter) RulesSnapshot(ctx context.Context) (coreapi.RulesSnapshot, error) {
+func (a *CoreClientAdapter) InstructionsSnapshot(ctx context.Context, workspace string) (coreapi.InstructionsSnapshot, error) {
 	if a == nil || a.engine == nil {
-		return coreapi.RulesSnapshot{}, errors.New("core client is not available")
+		return coreapi.InstructionsSnapshot{}, errors.New("core client is not available")
 	}
-	return a.engine.Config().RulesSnapshot(ctx)
+	session, err := a.CurrentSessionID(ctx)
+	if err != nil {
+		return coreapi.InstructionsSnapshot{}, err
+	}
+	return a.engine.Config().InstructionsSnapshot(ctx, coreapi.InstructionsRequest{WorkspaceRoot: workspace, SessionID: session})
 }
 
-func (a *CoreClientAdapter) SaveRules(ctx context.Context, scope, content string) error {
+func (a *CoreClientAdapter) SaveInstructions(ctx context.Context, scope, content string) error {
 	if a == nil || a.engine == nil {
 		return errors.New("core client is not available")
 	}
-	scope = strings.ToLower(strings.TrimSpace(scope))
-	if scope == "" {
-		scope = "project"
+	var workspace string
+	if scope != "global" {
+		workspace = a.ActiveWorkspace(ctx)
+		if workspace == "" {
+			return errors.New("an active project directory is required")
+		}
 	}
-	return a.engine.Config().SaveRules(ctx, coreapi.SaveRulesRequest{Scope: scope, Content: content})
+	_, err := a.engine.Config().SaveInstructions(ctx, coreapi.SaveInstructionsRequest{WorkspaceRoot: workspace, Content: content})
+	return err
+}
+
+func (a *CoreClientAdapter) InitInstructions(ctx context.Context) (coreapi.InstructionDocument, error) {
+	if a == nil || a.engine == nil {
+		return coreapi.InstructionDocument{}, errors.New("core client is not available")
+	}
+	return a.engine.Config().InitInstructions(ctx, coreapi.InstructionsRequest{WorkspaceRoot: a.ActiveWorkspace(ctx)})
 }
 
 // === Permission / Mode ===

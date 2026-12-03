@@ -6,13 +6,11 @@ package webbridge
 // 商业使用请联系版权人获得商业授权。
 
 // webbridge 批十批测：capability 模型域（upsert/save/activate/select/delete
-// 与三级模型上下文写）/ 规则落盘（global/workspace/空内容模板）/ 版本操作。
+// 与三级模型上下文写）/ 版本操作。
 
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -294,22 +292,8 @@ func TestCapabilityModelArms(t *testing.T) {
 
 // ---- 规则落盘与版本 ----
 
-// rulesFileIn 返回 workspace 根下实际落点的规则文件（EOS.md/AGENTS.md，
-// 由 resolveInstructionsTarget 决定，内核只发现这两个名字）。
-func rulesFileIn(t *testing.T, workspace string) string {
-	t.Helper()
-	for _, name := range []string{"EOS.md", "AGENTS.md"} {
-		path := filepath.Join(workspace, name)
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
-	}
-	t.Fatalf("rules file (EOS.md/AGENTS.md) not found in %s", workspace)
-	return ""
-}
-
-func TestRulesAndVersionsArms(t *testing.T) {
-	newRulesBridge := func(t *testing.T) (*BridgeService, *chatSessionsGatewayStub, *CapabilityService) {
+func TestCapabilityVersionsArms(t *testing.T) {
+	newVersionsBridge := func(t *testing.T) (*BridgeService, *chatSessionsGatewayStub, *CapabilityService) {
 		gateway := &chatSessionsGatewayStub{}
 		home := t.TempDir()
 		t.Setenv("HOME", home)
@@ -323,62 +307,8 @@ func TestRulesAndVersionsArms(t *testing.T) {
 		return s, gateway, NewCapabilityService(s)
 	}
 
-	t.Run("SaveRules workspace 落盘", func(t *testing.T) {
-		_, _, svc := newRulesBridge(t)
-		workspace := t.TempDir()
-		if _, err := svc.SaveRules(RulesSaveRequest{Scope: " workspace ", WorkspacePath: workspace, Value: "  规则内容  "}); err != nil {
-			t.Fatalf("SaveRules error = %v", err)
-		}
-		content, err := os.ReadFile(rulesFileIn(t, workspace))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(content), "规则内容") {
-			t.Fatalf("content = %q", content)
-		}
-	})
-
-	t.Run("SaveRules 空内容用默认模板", func(t *testing.T) {
-		_, _, svc := newRulesBridge(t)
-		workspace := t.TempDir()
-		if _, err := svc.SaveRules(RulesSaveRequest{Scope: "workspace", WorkspacePath: workspace, Value: "   "}); err != nil {
-			t.Fatalf("SaveRules(empty) error = %v", err)
-		}
-		content, err := os.ReadFile(rulesFileIn(t, workspace))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(strings.TrimSpace(string(content))) == 0 {
-			t.Fatal("default rules template is empty")
-		}
-	})
-
-	t.Run("SaveRules 校验拒绝", func(t *testing.T) {
-		_, _, svc := newRulesBridge(t)
-		if _, err := svc.SaveRules(RulesSaveRequest{Scope: "unknown"}); err == nil {
-			t.Fatal("unknown scope error = nil")
-		}
-		if _, err := svc.SaveRules(RulesSaveRequest{Scope: "workspace", WorkspacePath: "  "}); err == nil {
-			t.Fatal("missing workspace error = nil")
-		}
-		if _, err := (NewCapabilityService(nil)).SaveRules(RulesSaveRequest{Scope: "global"}); err == nil {
-			t.Fatal("SaveRules(nil) error = nil")
-		}
-	})
-
-	t.Run("ResetRules 走模板", func(t *testing.T) {
-		_, _, svc := newRulesBridge(t)
-		workspace := t.TempDir()
-		if _, err := svc.ResetRules(RulesResetRequest{Scope: "workspace", WorkspacePath: workspace}); err != nil {
-			t.Fatalf("ResetRules error = %v", err)
-		}
-		if content, err := os.ReadFile(rulesFileIn(t, workspace)); err != nil || len(strings.TrimSpace(string(content))) == 0 {
-			t.Fatalf("reset template not written: %v", err)
-		}
-	})
-
 	t.Run("版本操作转发", func(t *testing.T) {
-		_, gateway, svc := newRulesBridge(t)
+		_, gateway, svc := newVersionsBridge(t)
 		if _, err := svc.RollbackVersion(" v1 "); err != nil {
 			t.Fatalf("RollbackVersion error = %v", err)
 		}

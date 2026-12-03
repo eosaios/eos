@@ -65,8 +65,6 @@ func (p *StateProjectionService) LoadBootstrap(source string, scope BootstrapLoa
 	sessions := withActiveSessionCards(local.sessions, currentSessionID)
 	remoteWorkspaces := s.loadRemoteWorkspaces(activeWorkspace)
 	currentRemoteRepo := s.currentRemoteRepoState()
-	rulesState := s.capabilityService().LoadRules(workspaces)
-	rules := s.capabilityService().ActiveRulesContent(rulesState, activeWorkspace)
 	// 单一数据源：审批/问询 UI 数据在 ThreadItem.Approval，不再 attach prompts 到 messages。
 	messages := s.bootstrapMessages(currentSessionID, activeWorkspace, runtimeSnapshot)
 	permission := s.permissionForSession(currentSessionID)
@@ -121,8 +119,6 @@ func (p *StateProjectionService) LoadBootstrap(source string, scope BootstrapLoa
 		Versions:           deferred.versions,
 		Permission:         permission,
 		Settings:           settings,
-		RulesState:         rulesState,
-		Rules:              rules,
 		Bash:               local.bash,
 		Terminal:           local.terminal,
 		Tasks:              deferred.tasks,

@@ -96,14 +96,3 @@ const (
 	// WorkspaceActivationBackground records the workspace without promoting it.
 	WorkspaceActivationBackground WorkspaceActivation = "background"
 )
-
-// RuleDocumentScope selects whether rule document reads are limited to the
-// active rule set or include inactive ones. Replaces the previous active bool.
-type RuleDocumentScope string
-
-const (
-	// RuleDocumentScopeActiveOnly reads only the active rule document.
-	RuleDocumentScopeActiveOnly RuleDocumentScope = "active-only"
-	// RuleDocumentScopeAll reads regardless of active state.
-	RuleDocumentScopeAll RuleDocumentScope = "all"
-)

@@ -1159,30 +1159,22 @@ type remoteConfigService struct {
 	engine *RemoteEngine
 }
 
-func (s remoteConfigService) GetRules(ctx context.Context) (string, error) {
-	var out string
-	if err := s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesGet, nil, &out); err != nil {
-		return "", err
-	}
-	return out, nil
+func (s remoteConfigService) InstructionsSnapshot(ctx context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
+	var out coreapi.InstructionsSnapshot
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsSnapshot, req, &out)
+	return out, err
 }
 
-func (s remoteConfigService) RulesSnapshot(ctx context.Context) (coreapi.RulesSnapshot, error) {
-	var out coreapi.RulesSnapshot
-	if err := s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesSnapshot, nil, &out); err != nil {
-		return coreapi.RulesSnapshot{}, err
-	}
-	return out, nil
+func (s remoteConfigService) SaveInstructions(ctx context.Context, req coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	var out coreapi.InstructionDocument
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsSave, req, &out)
+	return out, err
 }
 
-func (s remoteConfigService) SaveRules(ctx context.Context, req coreapi.SaveRulesRequest) error {
-	var out map[string]any
-	return s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesSave, req, &out)
-}
-
-func (s remoteConfigService) ResetRules(ctx context.Context) error {
-	var out map[string]any
-	return s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesReset, nil, &out)
+func (s remoteConfigService) InitInstructions(ctx context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	var out coreapi.InstructionDocument
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsInit, req, &out)
+	return out, err
 }
 
 func (s remoteConfigService) GetSettings(ctx context.Context) (coreapi.Settings, error) {

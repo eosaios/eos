@@ -3,7 +3,7 @@ package ui
 // app_panels.go — 面板协调层（一）：context / memory / rules / settings / cost / lsp
 // 面板的刷新函数，以及 Update 中各类面板消息分支的处理方法；还有
 // ctxUsageTick / updateContextUsageUI / updateBGTaskCountUI 等面板相关的
-// 定时刷新与辅助函数，rulesSnapshotDocument / memorySnapshotDocument /
+// 定时刷新与辅助函数，memorySnapshotDocument /
 // parseContextPreviewLine / estimateDisplayTokens / overlayCenter / handlePanelMsg
 // 等工具函数，以及 LanguageChange / TasksTick / TaskToast / LSPRefresh /
 // RulesRefresh / Cost / Settings / Context / Memory 等 Update 分支处理。
@@ -190,17 +190,6 @@ func estimateDisplayTokens(content string) int {
 	return tokens
 }
 
-// rulesSnapshotDocument 从规则快照中获取指定作用域的文档
-func rulesSnapshotDocument(snapshot coreapi.RulesSnapshot, scope string) coreapi.RuleDocument {
-	scope = strings.ToLower(strings.TrimSpace(scope))
-	for _, doc := range snapshot.Documents {
-		if strings.EqualFold(strings.TrimSpace(doc.Scope), scope) {
-			return doc
-		}
-	}
-	return coreapi.RuleDocument{Scope: scope}
-}
-
 // memorySnapshotDocument 从记忆快照中获取指定 scope 的文档（memory_summary.md /
 // MEMORY.md），缺失时返回仅含 scope 的零值文档。
 func memorySnapshotDocument(snapshot coreapi.MemorySnapshot, scopes ...string) coreapi.MemoryDocument {
@@ -335,14 +324,20 @@ func (m *AppModel) refreshRulesPanel() {
 		p.SetData("", "", "", false, "", "", false)
 		return
 	}
-	snapshot, err := m.adapter.RulesSnapshot(context.Background())
+	ctx := context.Background()
+	workspace := m.adapter.ActiveWorkspace(ctx)
+	snapshot, err := m.adapter.InstructionsSnapshot(ctx, workspace)
 	if err != nil {
 		p.SetData("", "", "", false, "", "", false)
 		return
 	}
-	project := rulesSnapshotDocument(snapshot, "project")
-	global := rulesSnapshotDocument(snapshot, "global")
-	p.SetData(snapshot.ActiveRoot, project.Path, project.Content, project.Exists, global.Path, global.Content, global.Exists)
+	project := coreapi.InstructionDocument{}
+	if snapshot.Project != nil {
+		project = *snapshot.Project
+	}
+	global := snapshot.Global
+	p.SetData(workspace, project.Path, project.Content, project.Exists, global.Path, global.Content, global.Exists)
+	p.SetSources(snapshot.Sources)
 }
 
 func (m *AppModel) refreshSettingsPanel() {
@@ -370,7 +365,7 @@ func (m *AppModel) handleRulesSave(msg panels.RulesSaveMsg) {
 	if scope == "" {
 		scope = "project"
 	}
-	if err := m.adapter.SaveRules(context.Background(), scope, msg.Content); err != nil {
+	if err := m.adapter.SaveInstructions(context.Background(), scope, msg.Content); err != nil {
 		m.appendSystem(fmt.Sprintf(i18n.T("toast.rules_save_failed", m.state.Language), err), "error")
 		return
 	}

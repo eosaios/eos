@@ -50,8 +50,6 @@ type BootstrapState struct {
 	Versions            []VersionCard            `json:"versions"`
 	Permission          PermissionState          `json:"permission"`
 	Settings            GUISettingsState         `json:"settings"`
-	RulesState          RulesState               `json:"rulesState"`
-	Rules               string                   `json:"rules"`
 	Bash                BashState                `json:"bash"`
 	Terminal            TerminalState            `json:"terminal"`
 	Tasks               []TaskCard               `json:"tasks"`

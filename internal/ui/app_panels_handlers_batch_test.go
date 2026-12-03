@@ -49,6 +49,7 @@ func lastSystem(t *testing.T, m *AppModel) (level, content string) {
 func TestRulesSaveHandlerBranches(t *testing.T) {
 	setTestHome(t)
 	app, engine := newTestAppModelWithEngine(t)
+	engine.foregroundWS = t.TempDir()
 
 	// 默认 scope（空/空白 → project）
 	next, _ := app.handleRulesSaveMsg(panels.RulesSaveMsg{Content: "# rules"})

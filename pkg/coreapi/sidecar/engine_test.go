@@ -227,26 +227,25 @@ func TestRemoteEngineInitializeCachesResult(t *testing.T) {
 func TestRemoteEngineMigratedMethodsCallSidecar(t *testing.T) {
 	caller := &fakeEngineCaller{
 		results: map[string]any{
-			protocoljsonrpc.MethodWorkspaceDefault:        "C:/default",
-			protocoljsonrpc.MethodWorkspaceLast:           "C:/last",
-			protocoljsonrpc.MethodWorkspaceResolve:        "C:/resolved",
-			protocoljsonrpc.MethodWorkspaceForget:         map[string]any{"ok": true},
-			protocoljsonrpc.MethodWorkspaceAdd:            map[string]any{"ok": true},
-			protocoljsonrpc.MethodWorkspaceRemove:         map[string]any{"ok": true},
-			protocoljsonrpc.MethodWorkspaceUse:            map[string]any{"ok": true},
-			protocoljsonrpc.MethodWorkspaceTrust:          map[string]any{"ok": true},
-			protocoljsonrpc.MethodWorkspaceWorktreeList:   []coreapi.Worktree{},
-			protocoljsonrpc.MethodWorkspaceWorktreeCreate: coreapi.Worktree{Name: "feat", Path: "/wt/feat"},
-			protocoljsonrpc.MethodWorkspaceWorktreeRemove: map[string]any{"ok": true},
-			protocoljsonrpc.MethodSessionSetCurrent:       map[string]any{"ok": true},
-			protocoljsonrpc.MethodSessionDelete:           map[string]any{"ok": true},
-			protocoljsonrpc.MethodSessionRename:           coreapi.Session{ID: "s1"},
-			protocoljsonrpc.MethodConfigRulesGet:          "rule content",
-			protocoljsonrpc.MethodConfigRulesSnapshot:     coreapi.RulesSnapshot{ActiveRoot: "/root"},
-			protocoljsonrpc.MethodConfigRulesSave:         map[string]any{"ok": true},
-			protocoljsonrpc.MethodConfigRulesReset:        map[string]any{"ok": true},
-			protocoljsonrpc.MethodConfigSettingsGet:       coreapi.Settings{Language: "en"},
-			protocoljsonrpc.MethodConfigSettingsSave:      map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceDefault:           "C:/default",
+			protocoljsonrpc.MethodWorkspaceLast:              "C:/last",
+			protocoljsonrpc.MethodWorkspaceResolve:           "C:/resolved",
+			protocoljsonrpc.MethodWorkspaceForget:            map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceAdd:               map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceRemove:            map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceUse:               map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceTrust:             map[string]any{"ok": true},
+			protocoljsonrpc.MethodWorkspaceWorktreeList:      []coreapi.Worktree{},
+			protocoljsonrpc.MethodWorkspaceWorktreeCreate:    coreapi.Worktree{Name: "feat", Path: "/wt/feat"},
+			protocoljsonrpc.MethodWorkspaceWorktreeRemove:    map[string]any{"ok": true},
+			protocoljsonrpc.MethodSessionSetCurrent:          map[string]any{"ok": true},
+			protocoljsonrpc.MethodSessionDelete:              map[string]any{"ok": true},
+			protocoljsonrpc.MethodSessionRename:              coreapi.Session{ID: "s1"},
+			protocoljsonrpc.MethodConfigInstructionsSnapshot: coreapi.InstructionsSnapshot{Global: coreapi.InstructionDocument{Path: "/root/AGENTS.md"}},
+			protocoljsonrpc.MethodConfigInstructionsSave:     coreapi.InstructionDocument{Content: "new instructions"},
+			protocoljsonrpc.MethodConfigInstructionsInit:     coreapi.InstructionDocument{Path: "/project/AGENTS.md"},
+			protocoljsonrpc.MethodConfigSettingsGet:          coreapi.Settings{Language: "en"},
+			protocoljsonrpc.MethodConfigSettingsSave:         map[string]any{"ok": true},
 		},
 	}
 	engine := NewRemoteEngine(caller)
@@ -299,19 +298,18 @@ func TestRemoteEngineMigratedMethodsCallSidecar(t *testing.T) {
 	if err != nil || sess.ID != "s1" {
 		t.Fatalf("Rename() = %+v, %v", sess, err)
 	}
-	rules, err := engine.Config().GetRules(context.Background())
-	if err != nil || rules != "rule content" {
-		t.Fatalf("GetRules() = %q, %v", rules, err)
+	req := coreapi.InstructionsRequest{WorkspaceRoot: "/project"}
+	snap, err := engine.Config().InstructionsSnapshot(context.Background(), req)
+	if err != nil || snap.Global.Path != "/root/AGENTS.md" {
+		t.Fatalf("InstructionsSnapshot() = %+v, %v", snap, err)
 	}
-	snap, err := engine.Config().RulesSnapshot(context.Background())
-	if err != nil || snap.ActiveRoot != "/root" {
-		t.Fatalf("RulesSnapshot() = %+v, %v", snap, err)
+	saved, err := engine.Config().SaveInstructions(context.Background(), coreapi.SaveInstructionsRequest{Content: "new instructions"})
+	if err != nil || saved.Content != "new instructions" {
+		t.Fatalf("SaveInstructions() = %+v, %v", saved, err)
 	}
-	if err := engine.Config().SaveRules(context.Background(), coreapi.SaveRulesRequest{Content: "new rule"}); err != nil {
-		t.Fatalf("SaveRules() error = %v", err)
-	}
-	if err := engine.Config().ResetRules(context.Background()); err != nil {
-		t.Fatalf("ResetRules() error = %v", err)
+	initialized, err := engine.Config().InitInstructions(context.Background(), req)
+	if err != nil || initialized.Path != "/project/AGENTS.md" {
+		t.Fatalf("InitInstructions() = %+v, %v", initialized, err)
 	}
 	settings, err := engine.Config().GetSettings(context.Background())
 	if err != nil || settings.Language != "en" {
@@ -336,10 +334,9 @@ func TestRemoteEngineMigratedMethodsCallSidecar(t *testing.T) {
 		protocoljsonrpc.MethodSessionSetCurrent,
 		protocoljsonrpc.MethodSessionDelete,
 		protocoljsonrpc.MethodSessionRename,
-		protocoljsonrpc.MethodConfigRulesGet,
-		protocoljsonrpc.MethodConfigRulesSnapshot,
-		protocoljsonrpc.MethodConfigRulesSave,
-		protocoljsonrpc.MethodConfigRulesReset,
+		protocoljsonrpc.MethodConfigInstructionsSnapshot,
+		protocoljsonrpc.MethodConfigInstructionsSave,
+		protocoljsonrpc.MethodConfigInstructionsInit,
 		protocoljsonrpc.MethodConfigSettingsGet,
 		protocoljsonrpc.MethodConfigSettingsSave,
 	}

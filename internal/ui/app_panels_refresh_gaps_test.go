@@ -107,12 +107,9 @@ func TestRefreshRulesPanelArms(t *testing.T) {
 	// 成功
 	app4, eng4 := newTestAppModelWithEngine(t)
 	app4.panels["rules"] = panels.NewRulesPanel(app4.styles, app4.state.Language)
-	eng4.rulesSnapshot = coreapi.RulesSnapshot{
-		ActiveRoot: "project",
-		Documents: []coreapi.RuleDocument{
-			{Scope: "project", Path: "AGENTS.md", Content: "# rules", Exists: true},
-			{Scope: "global", Path: "global.md", Content: "", Exists: false},
-		},
+	eng4.rulesSnapshot = coreapi.InstructionsSnapshot{
+		Project: &coreapi.InstructionDocument{Scope: "repository", Path: "AGENTS.md", Content: "# Instructions", Exists: true},
+		Global:  coreapi.InstructionDocument{Scope: "global", Path: "global/AGENTS.md"},
 	}
 	app4.refreshRulesPanel()
 }

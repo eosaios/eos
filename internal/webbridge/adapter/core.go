@@ -486,8 +486,6 @@ type Core interface {
 	CostSummary() string
 	UsageSummary() UsageSummary
 	CostItems() []CostItem
-	GetRules() string
-	SaveRules(string)
 	ResetRules()
 	GetSettings() GUISettings
 	SaveSettings(GUISettings)

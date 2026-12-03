@@ -61,8 +61,9 @@ type testEngine struct {
 	exportCtxErr   error
 
 	// foregroundWS 写入 StateSnapshot.ForegroundWorkspace：/init 等按工作区
-	// 根写文件的路径必须指向 t.TempDir()，避免往测试进程 cwd 落 EOS.md。
-	foregroundWS string
+	// 根目录由客户端明确传给 Core。
+	foregroundWS            string
+	instructionsInitialized string
 
 	// git 注入（供 /git /diff /review 分支批测）。
 	gitStatus    []coreapi.GitChange
@@ -131,7 +132,7 @@ type testEngine struct {
 	// 面板刷新批测注入口（零值=原行为）。
 	lspServers        []coreapi.LSPServer
 	lspServersErr     error
-	rulesSnapshot     coreapi.RulesSnapshot
+	rulesSnapshot     coreapi.InstructionsSnapshot
 	rulesSnapshotErr  error
 	contextPreview    []string
 	contextPreviewErr error
@@ -383,23 +384,19 @@ func (s *testSessionService) SaveMessages(_ context.Context, req coreapi.SaveSes
 // === Config ===
 type testConfigService struct{ e *testEngine }
 
-func (s *testConfigService) GetRules(context.Context) (string, error) { return "", nil }
-func (s *testConfigService) RulesSnapshot(context.Context) (coreapi.RulesSnapshot, error) {
-	if s.e != nil && s.e.rulesSnapshotErr != nil {
-		return coreapi.RulesSnapshot{}, s.e.rulesSnapshotErr
+func (s *testConfigService) InstructionsSnapshot(_ context.Context, _ coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
+	if s.e.rulesSnapshotErr != nil {
+		return coreapi.InstructionsSnapshot{}, s.e.rulesSnapshotErr
 	}
-	if s.e != nil {
-		return s.e.rulesSnapshot, nil
-	}
-	return coreapi.RulesSnapshot{}, nil
+	return s.e.rulesSnapshot, nil
 }
-func (s *testConfigService) SaveRules(context.Context, coreapi.SaveRulesRequest) error {
-	if s.e != nil && s.e.saveRulesErr != nil {
-		return s.e.saveRulesErr
-	}
-	return nil
+func (s *testConfigService) SaveInstructions(_ context.Context, _ coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, s.e.saveRulesErr
 }
-func (s *testConfigService) ResetRules(context.Context) error { return nil }
+func (s *testConfigService) InitInstructions(_ context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	s.e.instructionsInitialized = req.WorkspaceRoot
+	return coreapi.InstructionDocument{Path: req.WorkspaceRoot + "/AGENTS.md", Exists: true}, nil
+}
 func (s *testConfigService) GetSettings(context.Context) (coreapi.Settings, error) {
 	if s.e != nil && s.e.getSettingsErr != nil {
 		return coreapi.Settings{}, s.e.getSettingsErr

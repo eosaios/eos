@@ -43,10 +43,9 @@ const (
 	MethodLSPInstall                 = "lsp/install"
 	MethodLSPDiagnostics             = "lsp/diagnostics"
 	MethodLSPDiagnosticsSummary      = "lsp/diagnostics/summary"
-	MethodConfigRulesGet             = "config/rules/get"
-	MethodConfigRulesSnapshot        = "config/rules/snapshot"
-	MethodConfigRulesSave            = "config/rules/save"
-	MethodConfigRulesReset           = "config/rules/reset"
+	MethodConfigInstructionsSnapshot = "config/instructions/snapshot"
+	MethodConfigInstructionsSave     = "config/instructions/save"
+	MethodConfigInstructionsInit     = "config/instructions/init"
 	MethodConfigSettingsGet          = "config/settings/get"
 	MethodConfigSettingsSave         = "config/settings/save"
 	MethodDesktopHostInvalidate      = "desktop/host/invalidate"
@@ -266,10 +265,9 @@ func AllCoreMethods() []string {
 		MethodLSPInstall,
 		MethodLSPDiagnostics,
 		MethodLSPDiagnosticsSummary,
-		MethodConfigRulesGet,
-		MethodConfigRulesSnapshot,
-		MethodConfigRulesSave,
-		MethodConfigRulesReset,
+		MethodConfigInstructionsSnapshot,
+		MethodConfigInstructionsSave,
+		MethodConfigInstructionsInit,
 		MethodConfigSettingsGet,
 		MethodConfigSettingsSave,
 		MethodDesktopHostInvalidate,

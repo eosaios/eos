@@ -251,7 +251,7 @@ func TestRulesPanelScopesAndEdit(t *testing.T) {
 		t.Fatal("Init should be nil")
 	}
 	p.SetSize(80, 30)
-	p.SetData("/ws", "/ws/EOS.md", "project rules", true, "/home/EOS.md", "global rules", true)
+	p.SetData("/ws", "/ws/AGENTS.md", "project rules", true, "/home/AGENTS.md", "global rules", true)
 
 	if view := p.View(); !strings.Contains(view, "project rules") {
 		t.Fatalf("project content missing:\n%s", view)
@@ -320,7 +320,7 @@ func TestRulesPanelScopesAndEdit(t *testing.T) {
 	// 空路径 / 文件不存在占位
 	p2 := NewRulesPanel(testStyles(), "zh")
 	p2.SetSize(80, 30)
-	p2.SetData("", "", "", false, "/missing/EOS.md", "", false)
+	p2.SetData("", "", "", false, "/missing/AGENTS.md", "", false)
 	// scope=0（project）路径为空 → (empty)
 	if !strings.Contains(p2.view.View(), "(empty)") {
 		t.Fatalf("empty project body:\n%s", p2.view.View())

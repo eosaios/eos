@@ -1,8 +1,8 @@
 // Package serve 实现 eos serve：把 eos-core 内核 sidecar 的 JSON-RPC 能力
-// 通过 stdio 对外暴露为本地工具服务。
+// 通过 stdio 对外暴露为本地工具服务。指令编辑属于用户应用，不经工具服务转发。
 //
 // 设计：serve 层是透传代理（forwarder），不做任何业务裁决。它为
-// jsonrpc.AllCoreMethods() 的每个 method 注册一个通用 forwarder handler，
+// 公开 Core method 注册一个通用 forwarder handler，
 // handler 内部把请求原样转给内核 sidecar 的 Caller，结果原样返回。所有
 // 业务（命令策略/审批/沙箱/turn 编排）都在 Rust 内核，裁决不在壳层
 // （AGENTS.md §3）。
@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	coreapijsonrpc "github.com/eosaios/eos/pkg/coreapi/jsonrpc"
 	"github.com/eosaios/eos/pkg/protocol/jsonrpc"
@@ -34,10 +36,10 @@ type Options struct {
 	InitResult coreapijsonrpc.InitializeResult
 }
 
-// NewRouter 构造一个把全部核心 method 透传到内核 Caller 的 JSON-RPC Router。
+// NewRouter 构造一个把工具服务开放的 method 透传到内核 Caller 的 JSON-RPC Router。
 //
 // - initialize / shutdown：在 serve 层本地响应（握手是协议元信息，不需转发）。
-// - 其余 AllCoreMethods()：注册通用 forwarder，原样 caller.Call 转发。
+// - 其他公开的 Core method：注册通用 forwarder，原样 caller.Call 转发。
 // - 不在 AllCoreMethods() 中的 method：Router.Handle 自然返回 MethodNotFound。
 //
 // 返回的 Router 可直接用于 jsonrpc.ServeStream / jsonrpc.ServeWS。
@@ -52,8 +54,8 @@ func NewRouter(opts Options) (*jsonrpc.Router, error) {
 	if err := router.Register(jsonrpc.MethodShutdown, handleNoContent); err != nil {
 		return nil, fmt.Errorf("serve: register shutdown: %w", err)
 	}
-	// 为除 initialize/shutdown 外的全部核心 method 注册通用透传 handler。
-	for _, method := range jsonrpc.AllCoreMethods() {
+	// 为除 initialize/shutdown 外的公开 method 注册通用透传 handler。
+	for _, method := range serveMethods(jsonrpc.AllCoreMethods()) {
 		if method == jsonrpc.MethodInitialize || method == jsonrpc.MethodShutdown {
 			continue
 		}
@@ -105,17 +107,30 @@ func (r rawJSON) MarshalJSON() ([]byte, error) {
 
 // handleInitialize 在 serve 层本地响应 initialize，返回内核握手结果。
 // 若 InitResult 缺失，methods 退化为 AllCoreMethods()。
+func serveMethods(methods []string) []string {
+	return slices.DeleteFunc(slices.Clone(methods), func(method string) bool {
+		switch method {
+		case jsonrpc.MethodConfigInstructionsSnapshot, jsonrpc.MethodConfigInstructionsSave, jsonrpc.MethodConfigInstructionsInit:
+			return true
+		default:
+			return false
+		}
+	})
+}
+
 func handleInitialize(init coreapijsonrpc.InitializeResult) jsonrpc.HandlerFunc {
 	return func(ctx context.Context, req jsonrpc.Request) (any, *jsonrpc.Error) {
 		methods := init.Methods
 		if len(methods) == 0 {
 			methods = jsonrpc.AllCoreMethods()
 		}
+		capabilities := maps.Clone(init.Capabilities)
+		delete(capabilities, "config_instructions")
 		return coreapijsonrpc.InitializeResult{
 			ServerName:      firstNonEmpty(init.ServerName, "eos-serve"),
 			ProtocolVersion: init.ProtocolVersion,
-			Methods:         methods,
-			Capabilities:    init.Capabilities,
+			Methods:         serveMethods(methods),
+			Capabilities:    capabilities,
 		}, nil
 	}
 }

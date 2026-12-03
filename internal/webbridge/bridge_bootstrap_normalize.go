@@ -17,7 +17,6 @@ func normalizeBootstrapState(state BootstrapState) BootstrapState {
 	state.Plugins = nonNilSlice(state.Plugins)
 	state.CostItems = nonNilSlice(state.CostItems)
 	state.Versions = nonNilSlice(state.Versions)
-	state.RulesState.Workspaces = nonNilSlice(state.RulesState.Workspaces)
 	state.Tasks = nonNilSlice(state.Tasks)
 	state.Sessions = nonNilSlice(state.Sessions)
 	state.Messages = nonNilSlice(state.Messages)

@@ -50,7 +50,7 @@ type fakeEngine struct {
 	gitSummary       coreapi.GitSummaryResult
 	gitLog           coreapi.GitLogResult
 	versions         []coreapi.VersionItem
-	rulesSnap        coreapi.RulesSnapshot
+	rulesSnap        coreapi.InstructionsSnapshot
 	diagnostics      coreapi.StartupDiagnosticsResult
 	browserStatus    coreapi.BrowserRuntimeStatus
 	browserTabs      []coreapi.BrowserTabInfo
@@ -209,12 +209,15 @@ func (s *fakeLSP) DiagnosticsSummary(context.Context) (coreapi.LSPDiagnosticsSum
 
 type fakeConfig struct{ e *fakeEngine }
 
-func (s *fakeConfig) GetRules(context.Context) (string, error) { return "", nil }
-func (s *fakeConfig) RulesSnapshot(context.Context) (coreapi.RulesSnapshot, error) {
+func (s *fakeConfig) InstructionsSnapshot(_ context.Context, _ coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
 	return s.e.rulesSnap, nil
 }
-func (s *fakeConfig) SaveRules(context.Context, coreapi.SaveRulesRequest) error { return nil }
-func (s *fakeConfig) ResetRules(context.Context) error                          { return nil }
+func (s *fakeConfig) SaveInstructions(_ context.Context, _ coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, nil
+}
+func (s *fakeConfig) InitInstructions(_ context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, nil
+}
 func (s *fakeConfig) GetSettings(context.Context) (coreapi.Settings, error) {
 	return s.e.settings, nil
 }

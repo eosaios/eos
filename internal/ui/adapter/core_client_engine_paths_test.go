@@ -67,10 +67,10 @@ func TestCoreClientAdapterEngineHappyPaths(t *testing.T) {
 	if err := adapter.SaveSettings(ctx, settingsZero()); err != nil {
 		t.Errorf("SaveSettings: %v", err)
 	}
-	if _, err := adapter.RulesSnapshot(ctx); err != nil {
+	if _, err := adapter.InstructionsSnapshot(ctx, "/ws"); err != nil {
 		t.Errorf("RulesSnapshot: %v", err)
 	}
-	if err := adapter.SaveRules(ctx, "global", "rules"); err != nil {
+	if err := adapter.SaveInstructions(ctx, "global", "rules"); err != nil {
 		t.Errorf("SaveRules: %v", err)
 	}
 

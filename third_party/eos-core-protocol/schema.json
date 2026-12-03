@@ -226,19 +226,15 @@
     },
     {
       "group": "config",
-      "name": "config/rules/get"
+      "name": "config/instructions/snapshot"
     },
     {
       "group": "config",
-      "name": "config/rules/snapshot"
+      "name": "config/instructions/save"
     },
     {
       "group": "config",
-      "name": "config/rules/save"
-    },
-    {
-      "group": "config",
-      "name": "config/rules/reset"
+      "name": "config/instructions/init"
     },
     {
       "group": "config",
@@ -2627,51 +2623,86 @@
       "fields": [
         {
           "go": "string",
-          "json": "scope",
-          "o": 1
+          "json": "scope"
         },
         {
           "go": "string",
-          "json": "path",
-          "o": 1
+          "json": "path"
         },
         {
           "go": "string",
-          "json": "content",
-          "o": 1
+          "json": "content"
         },
         {
           "go": "bool",
           "json": "exists"
-        },
-        {
-          "go": "string",
-          "json": "updated_at",
-          "o": 1
         }
       ],
-      "name": "RuleDocument"
+      "name": "InstructionDocument"
     },
     {
       "fields": [
         {
           "go": "string",
-          "json": "active_root",
-          "o": 1
+          "json": "scope"
         },
         {
-          "go": "[RuleDocument]",
-          "json": "documents",
-          "o": 1
+          "go": "string",
+          "json": "path"
+        },
+        {
+          "go": "string",
+          "json": "directory"
+        },
+        {
+          "go": "bool",
+          "json": "active"
+        },
+        {
+          "go": "bool",
+          "json": "truncated"
         }
       ],
-      "name": "RulesSnapshot"
+      "name": "InstructionFileSource"
     },
     {
       "fields": [
         {
           "go": "string",
-          "json": "scope",
+          "json": "workspace_root",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "session_id",
+          "o": 1
+        }
+      ],
+      "name": "InstructionsRequest"
+    },
+    {
+      "fields": [
+        {
+          "go": "InstructionDocument",
+          "json": "global"
+        },
+        {
+          "go": "*InstructionDocument",
+          "json": "project",
+          "o": 1
+        },
+        {
+          "go": "[InstructionFileSource]",
+          "json": "sources"
+        }
+      ],
+      "name": "InstructionsSnapshot"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "workspace_root",
           "o": 1
         },
         {
@@ -2679,7 +2710,7 @@
           "json": "content"
         }
       ],
-      "name": "SaveRulesRequest"
+      "name": "SaveInstructionsRequest"
     },
     {
       "fields": [

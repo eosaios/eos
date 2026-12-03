@@ -31,7 +31,7 @@ func newServeCmd() *cobra.Command {
 		Use:   "serve",
 		Short: "Run EOS as a local tool service (stdio JSON-RPC).",
 		Long: "Start EOS as a local tool service exposing the eos-core JSON-RPC API over stdio.\n" +
-			"All core methods are transparently forwarded to the eos-core sidecar;\n" +
+			"Tool-service methods are transparently forwarded to the eos-core sidecar;\n" +
 			"all authorization and sandbox decisions are made in the core. See\n" +
 			"internal/docs/serve/API.md for the wire contract.",
 		Args: cobra.NoArgs,

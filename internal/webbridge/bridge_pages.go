@@ -95,14 +95,6 @@ func (s *BridgeService) SetPluginEnabled(name string, enabled bool) (BootstrapSt
 	return s.capabilityService().SetPluginEnabled(name, enabled)
 }
 
-func (s *BridgeService) SaveRules(req RulesSaveRequest) (BootstrapState, error) {
-	return s.capabilityService().SaveRules(req)
-}
-
-func (s *BridgeService) ResetRules(req RulesResetRequest) (BootstrapState, error) {
-	return s.capabilityService().ResetRules(req)
-}
-
 func (s *BridgeService) SaveSettings(req SettingsSaveRequest) (BootstrapState, error) {
 	return s.settingsService().SaveSettings(req)
 }

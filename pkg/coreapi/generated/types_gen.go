@@ -530,22 +530,35 @@ type Settings struct {
 	MidRiskConfirm       bool   `json:"mid_risk_confirm"`
 }
 
-type RuleDocument struct {
-	Scope     string `json:"scope,omitempty"`
-	Path      string `json:"path,omitempty"`
-	Content   string `json:"content,omitempty"`
-	Exists    bool   `json:"exists"`
-	UpdatedAt string `json:"updated_at,omitempty"`
-}
-
-type RulesSnapshot struct {
-	ActiveRoot string         `json:"active_root,omitempty"`
-	Documents  []RuleDocument `json:"documents,omitempty"`
-}
-
-type SaveRulesRequest struct {
-	Scope   string `json:"scope,omitempty"`
+type InstructionDocument struct {
+	Scope   string `json:"scope"`
+	Path    string `json:"path"`
 	Content string `json:"content"`
+	Exists  bool   `json:"exists"`
+}
+
+type InstructionFileSource struct {
+	Scope     string `json:"scope"`
+	Path      string `json:"path"`
+	Directory string `json:"directory"`
+	Active    bool   `json:"active"`
+	Truncated bool   `json:"truncated"`
+}
+
+type InstructionsRequest struct {
+	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	SessionID     string `json:"session_id,omitempty"`
+}
+
+type InstructionsSnapshot struct {
+	Global  InstructionDocument     `json:"global"`
+	Project *InstructionDocument    `json:"project,omitempty"`
+	Sources []InstructionFileSource `json:"sources"`
+}
+
+type SaveInstructionsRequest struct {
+	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	Content       string `json:"content"`
 }
 
 type McpServerConfig struct {
