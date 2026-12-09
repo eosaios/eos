@@ -659,6 +659,7 @@ var zhText = map[string]string{
 	"update.progress":            "\r  下载进度: %d%% (%.1f MB / %.1f MB)",
 	"update.check_flag":          "仅检查更新，不安装",
 	"version.short":              "打印版本信息",
+	"version.copyright":          "© 2026 EOS AI OS. 保留所有权利。 · https://eosaios.com",
 	"update.asset_missing":       "当前平台没有可下载的发布归档，请手动下载：",
 	"update.apply_failed":        "升级安装失败: %w",
 	"update.core_updated":        "内核 core/ 已随版本同步更新\n",

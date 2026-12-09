@@ -659,6 +659,7 @@ var enText = map[string]string{
 	"update.progress":            "\r  Download progress: %d%% (%.1f MB / %.1f MB)",
 	"update.check_flag":          "Only check for updates, do not install",
 	"version.short":              "Print version information",
+	"version.copyright":          "© 2026 EOS AI OS. All rights reserved. · https://eosaios.com",
 	"update.asset_missing":       "No downloadable archive for the current platform. Please download manually:",
 	"update.apply_failed":        "Update installation failed: %w",
 	"update.core_updated":        "Core sidecar updated to match\n",
