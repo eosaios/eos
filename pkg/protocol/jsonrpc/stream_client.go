@@ -139,6 +139,16 @@ func (c *StreamClient) Close() error {
 	return c.closeWithError(io.ErrClosedPipe)
 }
 
+// Done closes when the read loop stops or Close is called.
+func (c *StreamClient) Done() <-chan struct{} {
+	if c == nil || c.done == nil {
+		closed := make(chan struct{})
+		close(closed)
+		return closed
+	}
+	return c.done
+}
+
 func (c *StreamClient) readLoop(ctx context.Context) {
 	for {
 		message, err := c.stream.ReadMessage()
