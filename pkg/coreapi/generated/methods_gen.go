@@ -48,6 +48,7 @@ const (
 	MethodSessionMessagesSave           = "session/messages/save"
 	MethodSessionMessagesProject        = "session/messages/project"
 	MethodSessionSearch                 = "session/search"
+	MethodSessionHistoryRead            = "session/history/read"
 	MethodMCPList                       = "mcp/list"
 	MethodMCPUpsert                     = "mcp/upsert"
 	MethodMCPImportJSON                 = "mcp/import_json"
@@ -207,6 +208,7 @@ const (
 	MethodTurnSteer                     = "turn/steer"
 	MethodTurnInterrupt                 = "turn/interrupt"
 	MethodTurnResume                    = "turn/resume"
+	MethodTurnContinue                  = "turn/continue"
 	MethodToolCatalog                   = "tool/catalog"
 	MethodToolExecute                   = "tool/execute"
 	MethodToolTraces                    = "tool/traces"
@@ -272,6 +274,7 @@ func CoreMethods() []string {
 		MethodSessionMessagesSave,
 		MethodSessionMessagesProject,
 		MethodSessionSearch,
+		MethodSessionHistoryRead,
 		MethodMCPList,
 		MethodMCPUpsert,
 		MethodMCPImportJSON,
@@ -431,6 +434,7 @@ func CoreMethods() []string {
 		MethodTurnSteer,
 		MethodTurnInterrupt,
 		MethodTurnResume,
+		MethodTurnContinue,
 		MethodToolCatalog,
 		MethodToolExecute,
 		MethodToolTraces,
@@ -678,6 +682,7 @@ func MethodGroups() map[string][]string {
 			MethodSessionMessagesSave,
 			MethodSessionMessagesProject,
 			MethodSessionSearch,
+			MethodSessionHistoryRead,
 		},
 		"state": {
 			MethodStateSnapshot,
@@ -704,6 +709,7 @@ func MethodGroups() map[string][]string {
 			MethodTurnSteer,
 			MethodTurnInterrupt,
 			MethodTurnResume,
+			MethodTurnContinue,
 		},
 		"usage": {
 			MethodUsageSummary,

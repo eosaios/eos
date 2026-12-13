@@ -11,6 +11,12 @@ type InitializeResult struct {
 	Capabilities    map[string]any `json:"capabilities,omitempty"`
 }
 
+type StateSnapshotRequest struct {
+	Source          string `json:"source,omitempty"`
+	IncludeArchived bool   `json:"include_archived,omitempty"`
+	OmitMessages    bool   `json:"omit_messages,omitempty"`
+}
+
 type StateSnapshot struct {
 	ForegroundWorkspace string              `json:"foreground_workspace,omitempty"`
 	Workspaces          []WorkspaceSnapshot `json:"workspaces,omitempty"`
@@ -167,6 +173,56 @@ type RenameSessionRequest struct {
 type LoadSessionMessagesRequest struct {
 	SessionID     string `json:"session_id"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
+}
+
+type SessionSearchRequest struct {
+	Query             string `json:"query,omitempty"`
+	Limit             int64  `json:"limit,omitempty"`
+	SessionID         string `json:"session_id,omitempty"`
+	WorkspaceRoot     string `json:"workspace_root,omitempty"`
+	Source            string `json:"source,omitempty"`
+	IncludeArchived   bool   `json:"include_archived,omitempty"`
+	IncludeSuperseded bool   `json:"include_superseded,omitempty"`
+	Kind              string `json:"kind,omitempty"`
+	FilePath          string `json:"file_path,omitempty"`
+	TurnID            string `json:"turn_id,omitempty"`
+	CallID            string `json:"call_id,omitempty"`
+}
+
+type HistoryMatch struct {
+	Reference string `json:"reference"`
+	MessageID string `json:"message_id,omitempty"`
+	Kind      string `json:"kind"`
+	TurnID    string `json:"turn_id"`
+	CallID    string `json:"call_id"`
+	Snippet   string `json:"snippet"`
+}
+
+type SessionSearchResult struct {
+	SessionID     string         `json:"session_id"`
+	Title         string         `json:"title,omitempty"`
+	WorkspacePath string         `json:"workspace_path,omitempty"`
+	MatchCount    int64          `json:"match_count"`
+	Snippets      []string       `json:"snippets"`
+	Matches       []HistoryMatch `json:"matches,omitempty"`
+}
+
+type ReadSessionHistoryRequest struct {
+	SessionID         string `json:"session_id,omitempty"`
+	WorkspaceRoot     string `json:"workspace_root,omitempty"`
+	IncludeSuperseded bool   `json:"include_superseded,omitempty"`
+	Reference         string `json:"reference"`
+	Offset            int64  `json:"offset,omitempty"`
+	Limit             int64  `json:"limit,omitempty"`
+}
+
+type SessionHistoryPage struct {
+	Item            HistoryMatch `json:"item"`
+	Content         string       `json:"content"`
+	Offset          int64        `json:"offset"`
+	TotalBytes      int64        `json:"total_bytes"`
+	NextOffset      int64        `json:"next_offset,omitempty"`
+	AttachmentCount int64        `json:"attachment_count"`
 }
 
 type SaveSessionMessagesRequest struct {
@@ -1032,8 +1088,10 @@ type BrowserDownloadEvent struct {
 }
 
 type ContextStats struct {
-	MessageCount int64 `json:"message_count"`
-	Estimated    int64 `json:"estimated"`
+	MessageCount        int64 `json:"message_count"`
+	Estimated           int64 `json:"estimated"`
+	ArchiveMessageCount int64 `json:"archive_message_count"`
+	CoveredMessageCount int64 `json:"covered_message_count"`
 }
 
 type PinDocumentRequest struct {
@@ -1058,15 +1116,26 @@ type UsageSummary struct {
 }
 
 type CostItem struct {
-	Time              string  `json:"time,omitempty"`
-	Model             string  `json:"model,omitempty"`
-	InputTokens       int64   `json:"input_tokens,omitempty"`
-	ReplyTokens       int64   `json:"reply_tokens,omitempty"`
-	CachedInputTokens int64   `json:"cached_input_tokens,omitempty"`
-	TotalTokens       int64   `json:"total_tokens,omitempty"`
-	CostUSD           float64 `json:"cost_usd,omitempty"`
-	UsageKnown        bool    `json:"usage_known"`
-	CostKnown         bool    `json:"cost_known"`
+	ParentTurnID                 string  `json:"parent_turn_id,omitempty"`
+	AgentID                      string  `json:"agent_id,omitempty"`
+	Payer                        string  `json:"payer,omitempty"`
+	ModelRequests                int64   `json:"model_requests,omitempty"`
+	ReportedRequests             int64   `json:"reported_requests,omitempty"`
+	EstimatedCostMinUSD          float64 `json:"estimated_cost_min_usd,omitempty"`
+	EstimatedCostMaxUSD          float64 `json:"estimated_cost_max_usd,omitempty"`
+	Time                         string  `json:"time,omitempty"`
+	Model                        string  `json:"model,omitempty"`
+	InputTokens                  int64   `json:"input_tokens,omitempty"`
+	ReplyTokens                  int64   `json:"reply_tokens,omitempty"`
+	CachedInputTokens            int64   `json:"cached_input_tokens,omitempty"`
+	TotalTokens                  int64   `json:"total_tokens,omitempty"`
+	ContextInputTokens           int64   `json:"context_input_tokens,omitempty"`
+	LastRequestCachedInputTokens int64   `json:"last_request_cached_input_tokens,omitempty"`
+	SessionID                    string  `json:"session_id,omitempty"`
+	TurnID                       string  `json:"turn_id,omitempty"`
+	CostUSD                      float64 `json:"cost_usd,omitempty"`
+	UsageKnown                   bool    `json:"usage_known"`
+	CostKnown                    bool    `json:"cost_known"`
 }
 
 type PluginManifest struct {

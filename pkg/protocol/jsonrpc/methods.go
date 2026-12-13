@@ -32,6 +32,7 @@ const (
 	MethodSessionMessagesProject     = "session/messages/project"
 	MethodSessionMessagesSave        = "session/messages/save"
 	MethodSessionSearch              = "session/search"
+	MethodSessionHistoryRead         = "session/history/read"
 	MethodMCPList                    = "mcp/list"
 	MethodMCPUpsert                  = "mcp/upsert"
 	MethodMCPImportJSON              = "mcp/import_json"
@@ -188,6 +189,7 @@ const (
 	MethodTurnStart                  = "turn/start"
 	MethodTurnInterrupt              = "turn/interrupt"
 	MethodTurnResume                 = "turn/resume"
+	MethodTurnContinue               = "turn/continue"
 	MethodToolCatalog                = "tool/catalog"
 	MethodToolExecute                = "tool/execute"
 	MethodToolTraces                 = "tool/traces"
@@ -254,6 +256,7 @@ func AllCoreMethods() []string {
 		MethodSessionMessagesSave,
 		MethodSessionMessagesProject,
 		MethodSessionSearch,
+		MethodSessionHistoryRead,
 		MethodMCPList,
 		MethodMCPUpsert,
 		MethodMCPImportJSON,
@@ -406,6 +409,7 @@ func AllCoreMethods() []string {
 		MethodTurnStart,
 		MethodTurnInterrupt,
 		MethodTurnResume,
+		MethodTurnContinue,
 		MethodToolCatalog,
 		MethodToolExecute,
 		MethodToolTraces,

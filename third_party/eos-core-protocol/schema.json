@@ -181,6 +181,10 @@
       "name": "session/search"
     },
     {
+      "group": "session",
+      "name": "session/history/read"
+    },
+    {
       "group": "mcp",
       "name": "mcp/list"
     },
@@ -817,6 +821,10 @@
       "name": "turn/resume"
     },
     {
+      "group": "turn",
+      "name": "turn/continue"
+    },
+    {
       "group": "tool",
       "name": "tool/catalog"
     },
@@ -903,6 +911,26 @@
         }
       ],
       "name": "InitializeResult"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "source",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "include_archived",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "omit_messages",
+          "o": 1
+        }
+      ],
+      "name": "StateSnapshotRequest"
     },
     {
       "fields": [
@@ -1216,6 +1244,21 @@
           "o": 1
         },
         {
+          "go": "string",
+          "json": "replaces",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "expected_outcome",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "command_outcome",
+          "o": 1
+        },
+        {
           "go": "*BackgroundExit",
           "json": "exit",
           "o": 1
@@ -1410,6 +1453,192 @@
       "fields": [
         {
           "go": "string",
+          "json": "query",
+          "o": 1
+        },
+        {
+          "go": "int64",
+          "json": "limit",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "session_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "workspace_root",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "source",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "include_archived",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "include_superseded",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "kind",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "file_path",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "turn_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "call_id",
+          "o": 1
+        }
+      ],
+      "name": "SessionSearchRequest"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "reference"
+        },
+        {
+          "go": "string",
+          "json": "message_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "kind"
+        },
+        {
+          "go": "string",
+          "json": "turn_id"
+        },
+        {
+          "go": "string",
+          "json": "call_id"
+        },
+        {
+          "go": "string",
+          "json": "snippet"
+        }
+      ],
+      "name": "HistoryMatch"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "session_id"
+        },
+        {
+          "go": "string",
+          "json": "title",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "workspace_path",
+          "o": 1
+        },
+        {
+          "go": "int64",
+          "json": "match_count"
+        },
+        {
+          "go": "[]string",
+          "json": "snippets"
+        },
+        {
+          "go": "[HistoryMatch]",
+          "json": "matches",
+          "o": 1
+        }
+      ],
+      "name": "SessionSearchResult"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "session_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "workspace_root",
+          "o": 1
+        },
+        {
+          "go": "bool",
+          "json": "include_superseded",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "reference"
+        },
+        {
+          "go": "int64",
+          "json": "offset",
+          "o": 1
+        },
+        {
+          "go": "int64",
+          "json": "limit",
+          "o": 1
+        }
+      ],
+      "name": "ReadSessionHistoryRequest"
+    },
+    {
+      "fields": [
+        {
+          "go": "HistoryMatch",
+          "json": "item"
+        },
+        {
+          "go": "string",
+          "json": "content"
+        },
+        {
+          "go": "int64",
+          "json": "offset"
+        },
+        {
+          "go": "int64",
+          "json": "total_bytes"
+        },
+        {
+          "go": "*int64",
+          "json": "next_offset",
+          "o": 1
+        },
+        {
+          "go": "int64",
+          "json": "attachment_count"
+        }
+      ],
+      "name": "SessionHistoryPage"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
           "json": "session_id",
           "o": 1
         },
@@ -1572,6 +1801,16 @@
           "json": "output"
         },
         {
+          "go": "[]TurnDeliveryBlocker",
+          "json": "delivery_blockers",
+          "o": 1
+        },
+        {
+          "go": "*string",
+          "json": "response_disposition",
+          "o": 1
+        },
+        {
           "go": "*TurnModelUsage",
           "json": "last_model_usage",
           "o": 1
@@ -1595,6 +1834,38 @@
         }
       ],
       "name": "TurnModelUsage"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "task_id"
+        },
+        {
+          "go": "string",
+          "json": "condition"
+        },
+        {
+          "go": "string",
+          "json": "state"
+        },
+        {
+          "go": "*int",
+          "json": "exit_code",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "command_outcome",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "expected_outcome",
+          "o": 1
+        }
+      ],
+      "name": "TurnDeliveryBlocker"
     },
     {
       "fields": [
@@ -4269,6 +4540,14 @@
         {
           "go": "int64",
           "json": "estimated"
+        },
+        {
+          "go": "int64",
+          "json": "archive_message_count"
+        },
+        {
+          "go": "int64",
+          "json": "covered_message_count"
         }
       ],
       "name": "ContextStats"
@@ -4345,6 +4624,41 @@
       "fields": [
         {
           "go": "string",
+          "json": "parent_turn_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "agent_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "payer",
+          "o": 1
+        },
+        {
+          "go": "*int64",
+          "json": "model_requests",
+          "o": 1
+        },
+        {
+          "go": "*int64",
+          "json": "reported_requests",
+          "o": 1
+        },
+        {
+          "go": "*float64",
+          "json": "estimated_cost_min_usd",
+          "o": 1
+        },
+        {
+          "go": "*float64",
+          "json": "estimated_cost_max_usd",
+          "o": 1
+        },
+        {
+          "go": "string",
           "json": "time",
           "o": 1
         },
@@ -4371,6 +4685,26 @@
         {
           "go": "*int64",
           "json": "total_tokens",
+          "o": 1
+        },
+        {
+          "go": "*int64",
+          "json": "context_input_tokens",
+          "o": 1
+        },
+        {
+          "go": "*int64",
+          "json": "last_request_cached_input_tokens",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "session_id",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "turn_id",
           "o": 1
         },
         {
@@ -4776,6 +5110,56 @@
     {
       "fields": [
         {
+          "go": "optional:bool",
+          "json": "supports_vision",
+          "o": 1
+        },
+        {
+          "go": "optional:bool",
+          "json": "supports_tools",
+          "o": 1
+        },
+        {
+          "go": "optional:bool",
+          "json": "supports_reasoning_effort",
+          "o": 1
+        },
+        {
+          "go": "optional:int64",
+          "json": "context_window",
+          "o": 1
+        },
+        {
+          "go": "optional:int64",
+          "json": "input_token_limit",
+          "o": 1
+        },
+        {
+          "go": "optional:int64",
+          "json": "output_token_limit",
+          "o": 1
+        },
+        {
+          "go": "optional:int64",
+          "json": "max_output_tokens",
+          "o": 1
+        },
+        {
+          "go": "string",
+          "json": "reasoning_mode",
+          "o": 1
+        },
+        {
+          "go": "[]string",
+          "json": "reasoning_levels",
+          "o": 1
+        }
+      ],
+      "name": "ModelCapabilityMetadata"
+    },
+    {
+      "fields": [
+        {
           "go": "string",
           "json": "name"
         },
@@ -4814,6 +5198,16 @@
         {
           "go": "bool",
           "json": "supports_tools"
+        },
+        {
+          "go": "*ModelCapabilityMetadata",
+          "json": "effective_capabilities",
+          "o": 1
+        },
+        {
+          "go": "*ModelCapabilityMetadata",
+          "json": "configured_capabilities",
+          "o": 1
         },
         {
           "go": "[]string",

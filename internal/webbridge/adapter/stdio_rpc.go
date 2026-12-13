@@ -700,6 +700,18 @@ func (g *StdioGateway) CoreLoadSessionMessagesRPC(ctx context.Context, workspace
 	return sessionMessagesFromCoreAPI(out), nil
 }
 
+// CoreReadSessionHistoryRPC reads a page by the opaque reference returned by session/search.
+func (g *StdioGateway) CoreReadSessionHistoryRPC(ctx context.Context, req coreapi.ReadSessionHistoryRequest) (coreapi.SessionHistoryPage, error) {
+	var page coreapi.SessionHistoryPage
+	if g == nil || g.client == nil {
+		return page, errors.New("stdio gateway is not started")
+	}
+	if err := g.client.Call(ctx, protocoljsonrpc.MethodSessionHistoryRead, req, &page); err != nil {
+		return coreapi.SessionHistoryPage{}, err
+	}
+	return page, nil
+}
+
 func (g *StdioGateway) LoadWorkspaceSessionMessages(workspaceRoot string, sessionID string) ([]SessionMessage, error) {
 	return g.CoreLoadSessionMessagesRPC(rpcCtx(), workspaceRoot, sessionID)
 }
@@ -1737,6 +1749,15 @@ func (g *StdioGateway) coreStartTurnStreamRPC(ctx context.Context, req coreapi.S
 // 事件订阅过滤；内核不追加用户消息，按已提交历史续跑失败 turn（resume
 // 语义）。
 func (g *StdioGateway) CoreResumeTurnStreamRPC(ctx context.Context, sessionID, turnID string) (<-chan Event, coreapi.Turn, error) {
+	return g.recoverTurnStreamRPC(ctx, sessionID, turnID, protocoljsonrpc.MethodTurnResume)
+}
+
+// CoreContinueTurnStreamRPC starts a new execution on the selected route using committed progress.
+func (g *StdioGateway) CoreContinueTurnStreamRPC(ctx context.Context, sessionID, turnID string) (<-chan Event, coreapi.Turn, error) {
+	return g.recoverTurnStreamRPC(ctx, sessionID, turnID, protocoljsonrpc.MethodTurnContinue)
+}
+
+func (g *StdioGateway) recoverTurnStreamRPC(ctx context.Context, sessionID, turnID, method string) (<-chan Event, coreapi.Turn, error) {
 	if g == nil || g.client == nil {
 		return nil, coreapi.Turn{}, errors.New("stdio gateway is not started")
 	}
@@ -1751,12 +1772,12 @@ func (g *StdioGateway) CoreResumeTurnStreamRPC(ctx context.Context, sessionID, t
 	ref := coreapi.TurnRef{SessionID: sessionID, TurnID: turnID}
 	return g.coreTurnStreamRPC(ctx, sessionID, turnID, func(callCtx context.Context) (coreapi.Turn, error) {
 		var turn coreapi.Turn
-		err := g.client.Call(callCtx, protocoljsonrpc.MethodTurnResume, ref, &turn)
+		err := g.client.Call(callCtx, method, ref, &turn)
 		return turn, err
 	})
 }
 
-// coreTurnStreamRPC 是 turn/start 与 turn/resume 共用的事件流包装：先按
+// coreTurnStreamRPC 是新轮次、原请求恢复与任务继续共用的事件流包装：先按
 // (session_id, turn_id) 订阅内核事件，再执行 start 发起 RPC，泵送事件直到
 // 终态。start 返回错误或非 running 终态时合成兜底事件，保证壳层总能收到收尾
 // 事件（原 coreStartTurnStreamRPC 语义，逐行保留）。

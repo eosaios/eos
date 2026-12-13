@@ -749,6 +749,9 @@ type LoadSessionMessagesRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 }
 
+type ReadSessionHistoryRequest = generated.ReadSessionHistoryRequest
+type SessionHistoryPage = generated.SessionHistoryPage
+
 type ProjectSessionMessagesRequest struct {
 	SessionID     string           `json:"session_id"`
 	TurnID        string           `json:"turn_id"`
