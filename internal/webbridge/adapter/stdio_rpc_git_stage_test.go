@@ -16,8 +16,14 @@ import (
 
 func TestGitStageRPCRoundTrip(t *testing.T) {
 	client, server := newPipeStdioClient(t)
-	defer client.Close()
-	defer server.Close()
+	t.Cleanup(func() {
+		if err := server.Close(); err != nil {
+			t.Errorf("close Git test server: %v", err)
+		}
+		if err := client.Close(); err != nil {
+			t.Errorf("close Git test client: %v", err)
+		}
+	})
 	type received struct {
 		method string
 		req    generated.GitStageRequest
