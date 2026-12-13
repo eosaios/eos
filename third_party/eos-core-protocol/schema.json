@@ -5471,6 +5471,11 @@
           "o": 1
         },
         {
+          "go": "string",
+          "json": "stage_snapshot",
+          "o": 1
+        },
+        {
           "go": "bool",
           "json": "detached"
         },
@@ -5778,6 +5783,11 @@
       "fields": [
         {
           "go": "string",
+          "json": "expected_stage_snapshot",
+          "o": 1
+        },
+        {
+          "go": "string",
           "json": "workspace_root",
           "o": 1
         },
@@ -5796,6 +5806,36 @@
         }
       ],
       "name": "GitStageRequest"
+    },
+    {
+      "fields": [
+        {
+          "go": "bool",
+          "json": "ok"
+        },
+        {
+          "go": "[]string",
+          "json": "processed"
+        },
+        {
+          "go": "[GitStageSkipped]",
+          "json": "skipped"
+        }
+      ],
+      "name": "GitStageResult"
+    },
+    {
+      "fields": [
+        {
+          "go": "string",
+          "json": "path"
+        },
+        {
+          "go": "string",
+          "json": "reason"
+        }
+      ],
+      "name": "GitStageSkipped"
     },
     {
       "fields": [

@@ -36,14 +36,14 @@ func (g *chatSessionsGatewayStub) CoreGitReposRPC(_ context.Context, root string
 	return g.gitRepos, nil
 }
 
-func (g *chatSessionsGatewayStub) CoreGitStageRPC(_ context.Context, root string, paths []string, all, unstage bool) error {
+func (g *chatSessionsGatewayStub) CoreGitStageRPC(_ context.Context, req coreapi.GitStageRequest) (coreapi.GitStageResult, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.gitErr != nil {
-		return g.gitErr
+		return coreapi.GitStageResult{}, g.gitErr
 	}
-	g.stageCalls = append(g.stageCalls, [4]interface{}{root, paths, all, unstage})
-	return nil
+	g.stageCalls = append(g.stageCalls, req)
+	return coreapi.GitStageResult{Ok: true, Processed: []string{"a.go"}, Skipped: []coreapi.GitStageSkipped{{Path: "conflict", Reason: "conflict"}}}, nil
 }
 
 func (g *chatSessionsGatewayStub) CoreGitCommitRPC(_ context.Context, root, message string) (coreapi.GitCommitResult, error) {
@@ -181,24 +181,24 @@ func (g *chatSessionsGatewayStub) CoreRespondApprovalWithReasonRPC(_ context.Con
 func TestGitOpsForwardingArms(t *testing.T) {
 	t.Run("repos 投影", func(t *testing.T) {
 		gateway := &chatSessionsGatewayStub{
-			gitRepos: coreapi.GitReposResult{Repos: []coreapi.GitRepoSummary{{
+			gitRepos: coreapi.GitReposResult{WorktreeVersion: 2, Repos: []coreapi.GitRepoSummary{{
 				Root: " /ws/repo ", Name: " repo ", Primary: true,
 				Summary: coreapi.GitSummaryResult{
-					Branch: " main ", Upstream: " origin/main ", Ahead: 2, Behind: 1,
+					StageSnapshot: "stage-token", Branch: " main ", Upstream: " origin/main ", Ahead: 2, Behind: 1,
 					Changes: []coreapi.GitChange{{Path: " a.go ", State: " modified ", Staged: true}},
 				},
 			}}},
 		}
 		s := &BridgeService{runtimeGateway: gateway}
 		repos := s.GetWorkspaceGitRepos("/ws")
-		if !repos.Ok || len(repos.Repos) != 1 {
+		if !repos.Ok || repos.WorktreeVersion != 2 || len(repos.Repos) != 1 {
 			t.Fatalf("repos = %+v", repos)
 		}
 		card := repos.Repos[0]
 		if card.Root != " /ws/repo " || card.Name != " repo " || !card.Primary {
 			t.Fatalf("card = %+v", card)
 		}
-		if card.Summary.Branch != " main " || card.Summary.Ahead != 2 || card.Summary.Behind != 1 {
+		if card.Summary.StageSnapshot != "stage-token" || card.Summary.Branch != " main " || card.Summary.Ahead != 2 || card.Summary.Behind != 1 {
 			t.Fatalf("summary = %+v", card.Summary)
 		}
 		if len(card.Summary.Changes) != 1 || card.Summary.Changes[0].Path != " a.go " || !card.Summary.Changes[0].Staged {
@@ -225,16 +225,16 @@ func TestGitOpsForwardingArms(t *testing.T) {
 		s := &BridgeService{runtimeGateway: gateway}
 		workspace := t.TempDir()
 
-		if result := s.GitStage(workspace, []string{"a.go"}, false, false); !result.Ok {
+		if result := s.GitStage(workspace, []string{"a.go"}, false, false, ""); !result.Ok || len(result.Processed) != 1 || result.Processed[0] != "a.go" || len(result.Skipped) != 1 || result.Skipped[0].Reason != "conflict" {
 			t.Fatalf("GitStage = %+v", result)
 		}
-		if result := s.GitStage(workspace, nil, true, true); !result.Ok {
+		if result := s.GitStage(workspace, nil, true, true, "stage-token"); !result.Ok {
 			t.Fatalf("GitStage(unstage all) = %+v", result)
 		}
 		gateway.mu.Lock()
 		stages := gateway.stageCalls
 		gateway.mu.Unlock()
-		if len(stages) != 2 || stages[0][1].([]string)[0] != "a.go" || stages[1][2] != true || stages[1][3] != true {
+		if len(stages) != 2 || stages[0].Paths[0] != "a.go" || !stages[1].All || !stages[1].Unstage || stages[1].ExpectedStageSnapshot != "stage-token" {
 			t.Fatalf("stageCalls = %+v", stages)
 		}
 
@@ -269,7 +269,7 @@ func TestGitOpsForwardingArms(t *testing.T) {
 		}
 
 		gateway.gitErr = errors.New("git down")
-		if result := s.GitStage(workspace, nil, true, false); result.Ok || !strings.Contains(result.Error, "git down") {
+		if result := s.GitStage(workspace, nil, true, false, "stage-token"); result.Ok || !strings.Contains(result.Error, "git down") {
 			t.Fatalf("GitStage error arm = %+v", result)
 		}
 		if result := s.GitCommit(workspace, "x"); result.Ok {

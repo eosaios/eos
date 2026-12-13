@@ -1446,15 +1446,11 @@ func (g *StdioGateway) CoreGitReposRPC(ctx context.Context, workspaceRoot string
 	return out, nil
 }
 
-// CoreGitStageRPC 暂存/取消暂存（all=true 处理全部，否则按 paths）。
-func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, workspaceRoot string, paths []string, all, unstage bool) error {
-	req := coreapi.GitStageRequest{
-		WorkspaceRoot: workspaceRoot,
-		Paths:         paths,
-		All:           all,
-		Unstage:       unstage,
-	}
-	return g.client.Call(ctx, protocoljsonrpc.MethodGitStage, req, nil)
+// CoreGitStageRPC 暂存/取消暂存并返回内核逐项结果。
+func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, req coreapi.GitStageRequest) (coreapi.GitStageResult, error) {
+	var out coreapi.GitStageResult
+	err := g.client.Call(ctx, protocoljsonrpc.MethodGitStage, req, &out)
+	return out, err
 }
 
 // CoreGitCommitRPC 以给定 message 提交暂存区（message 由 AI 生成 + 用户可编辑）。

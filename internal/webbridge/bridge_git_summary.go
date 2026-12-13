@@ -17,6 +17,7 @@ import (
 // 零噪音语义，不向用户报错）。
 type WorkspaceGitSummary struct {
 	Snapshot        string               `json:"snapshot,omitempty"`
+	StageSnapshot   string               `json:"stageSnapshot,omitempty"`
 	Error           string               `json:"error,omitempty"`
 	Detached        bool                 `json:"detached"`
 	Unborn          bool                 `json:"unborn"`
@@ -70,7 +71,7 @@ func workspaceGitSummary(result coreapi.GitSummaryResult) WorkspaceGitSummary {
 		})
 	}
 	return WorkspaceGitSummary{
-		Ok: true, Snapshot: result.Snapshot, Branch: result.Branch, Upstream: result.Upstream, Ahead: int(result.Ahead),
+		Ok: true, Snapshot: result.Snapshot, StageSnapshot: result.StageSnapshot, Branch: result.Branch, Upstream: result.Upstream, Ahead: int(result.Ahead),
 		Behind: int(result.Behind), Changes: changes, Detached: result.Detached, Unborn: result.Unborn,
 		UpstreamGone: result.UpstreamGone, MergeInProgress: result.MergeInProgress, Remotes: result.Remotes, Head: result.Head,
 	}

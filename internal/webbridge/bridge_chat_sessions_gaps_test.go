@@ -102,7 +102,7 @@ type chatSessionsGatewayStub struct {
 	gitErr             error
 	gitRepos           coreapi.GitReposResult
 	gitRepoRoots       []string
-	stageCalls         [][4]interface{}
+	stageCalls         []coreapi.GitStageRequest
 	commitMessages     [][2]string
 	pushRoots          []string
 	gitPushResult      coreapi.GitPushResult

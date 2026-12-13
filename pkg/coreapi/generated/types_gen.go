@@ -1393,6 +1393,7 @@ type GitSummaryRequest struct {
 
 type GitSummaryResult struct {
 	Snapshot        string      `json:"snapshot,omitempty"`
+	StageSnapshot   string      `json:"stage_snapshot,omitempty"`
 	Detached        bool        `json:"detached"`
 	Unborn          bool        `json:"unborn"`
 	UpstreamGone    bool        `json:"upstream_gone"`
@@ -1487,10 +1488,22 @@ type GitRepoSummary struct {
 }
 
 type GitStageRequest struct {
-	WorkspaceRoot string   `json:"workspace_root,omitempty"`
-	Paths         []string `json:"paths,omitempty"`
-	All           bool     `json:"all"`
-	Unstage       bool     `json:"unstage"`
+	ExpectedStageSnapshot string   `json:"expected_stage_snapshot,omitempty"`
+	WorkspaceRoot         string   `json:"workspace_root,omitempty"`
+	Paths                 []string `json:"paths,omitempty"`
+	All                   bool     `json:"all"`
+	Unstage               bool     `json:"unstage"`
+}
+
+type GitStageResult struct {
+	Ok        bool              `json:"ok"`
+	Processed []string          `json:"processed"`
+	Skipped   []GitStageSkipped `json:"skipped"`
+}
+
+type GitStageSkipped struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
 }
 
 type GitCommitRequest struct {

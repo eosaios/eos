@@ -91,19 +91,29 @@ type GitSuggestMessageOpResult struct {
 	Message string `json:"message,omitempty"`
 }
 
-// GitStage 暂存（all=true 全部；否则按 paths）或取消暂存（unstage=true）。
-func (s *BridgeService) GitStage(workspaceRoot string, paths []string, all, unstage bool) GitOpResult {
+type GitStageOpResult struct {
+	GitOpResult
+	Processed []string                  `json:"processed"`
+	Skipped   []coreapi.GitStageSkipped `json:"skipped"`
+}
+
+// GitStage 透传选择、审阅快照和内核逐项结果。
+func (s *BridgeService) GitStage(workspaceRoot string, paths []string, all, unstage bool, expectedStageSnapshot string) GitStageOpResult {
 	if s == nil {
-		return GitOpResult{}
+		return GitStageOpResult{}
 	}
 	gateway := s.runtimeGatewayClient()
 	if gateway == nil {
-		return GitOpResult{}
+		return GitStageOpResult{}
 	}
-	if err := gateway.CoreGitStageRPC(coreCtx(), workspaceRoot, paths, all, unstage); err != nil {
-		return GitOpResult{Error: err.Error()}
+	result, err := gateway.CoreGitStageRPC(coreCtx(), coreapi.GitStageRequest{
+		WorkspaceRoot: workspaceRoot, Paths: paths, All: all, Unstage: unstage,
+		ExpectedStageSnapshot: expectedStageSnapshot,
+	})
+	if err != nil {
+		return GitStageOpResult{GitOpResult: GitOpResult{Error: err.Error()}}
 	}
-	return GitOpResult{Ok: true}
+	return GitStageOpResult{GitOpResult: GitOpResult{Ok: result.Ok}, Processed: result.Processed, Skipped: result.Skipped}
 }
 
 // GitCommit 以给定 message 提交暂存区。merge 进行中时该提交即冲突解决
