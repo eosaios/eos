@@ -1,12 +1,12 @@
 {
-  "source_commit": "5ca5ed22c08d795d0971e21ccfb69012575fd439",
+  "source_commit": "bcc4703839722661251be451c12864c0daab62ec",
   "schema_version": "1.0",
   "core_version": "0.1.0",
   "api_version": "v1",
   "target": "aarch64-unknown-linux-gnu",
   "binary": "eos-core",
-  "sha256": "sha256:d9d26e001926350acc1ef354f825b19207a7ae076c962b171eceba6e0fe8877e",
-  "signature": "ed25519:O5mQdmrNI2nFwyrHyxZlFvrW4G4Js/eczMP7TeHot7EkFwC8l+icedld7fUkSJV/+ijdcO+fMnQCdfjp/WdGDg==",
+  "sha256": "sha256:2d8c0087ce1d12dae6d9535f3fdb737515026b828ce1e01374cddf5e28bfd3be",
+  "signature": "ed25519:oBSNupLpt8MiajZEq434JTBLCZBqOv2kbltLlBnii2Gqj3n9IkZooopwgYoMp3ZkbhJ75IMIKtPy3pynkAmDDA==",
   "min_cli_version": "v1.0.0-beta.1",
   "features": [
     "plugin/market/identity",

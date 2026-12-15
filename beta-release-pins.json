@@ -1,23 +1,23 @@
 {
   "channel": "beta",
-  "core_source_commit": "5ca5ed22c08d795d0971e21ccfb69012575fd439",
-  "core_beta_commit": "5ca5ed22c08d795d0971e21ccfb69012575fd439",
-  "signed_sidecar_run": 49498986853,
+  "core_source_commit": "bcc4703839722661251be451c12864c0daab62ec",
+  "core_beta_commit": "bcc4703839722661251be451c12864c0daab62ec",
+  "signed_sidecar_run": 49510887155,
   "signed_sidecar_runs": {
-    "aarch64-apple-darwin": 49498986853,
-    "aarch64-unknown-linux-gnu": 49498986853,
-    "x86_64-apple-darwin": 49498986853,
-    "x86_64-pc-windows-gnu": 49498986853,
-    "x86_64-unknown-linux-gnu": 49498986853
+    "aarch64-apple-darwin": 49510887155,
+    "aarch64-unknown-linux-gnu": 49510887155,
+    "x86_64-apple-darwin": 49510887155,
+    "x86_64-pc-windows-gnu": 49510887155,
+    "x86_64-unknown-linux-gnu": 49510887155
   },
-  "catalog_sha256": "ba119e34d97c6abe0589c9cc3a92e3459d59430f9f4ace197096efc09c4f88f5",
-  "version": "v1.0.0-beta.44",
+  "catalog_sha256": "2c0ad72104cff7ceade6b73c66c186921fbf3ac7abdd841f56b134fa37a27a4b",
+  "version": "v1.0.0-beta.45",
   "core_sha256": {
-    "aarch64-apple-darwin": "ab4f2af5da659409bccf9b776f98a7d928292bd3bc693e2ba39914e8e4cf490c",
-    "aarch64-unknown-linux-gnu": "d9d26e001926350acc1ef354f825b19207a7ae076c962b171eceba6e0fe8877e",
-    "x86_64-apple-darwin": "20fef8d37d33ed4a1f4c3450230b60159021ab52c3070f900efb6909528d10fc",
-    "x86_64-pc-windows-gnu": "6c96b91fc20c124d9e7c5f49e84fb3eae9e1c69a8a916590c23659c9df8aa957",
-    "x86_64-unknown-linux-gnu": "853a615c7ac37fc94848b230e5c7d4a32ea7862c207080ec93009204cc9a343d"
+    "aarch64-apple-darwin": "44b959da1dc1ddf6199f2bdf4bf8be07321423a2b765df21c8b16bdc99daa0ea",
+    "aarch64-unknown-linux-gnu": "2d8c0087ce1d12dae6d9535f3fdb737515026b828ce1e01374cddf5e28bfd3be",
+    "x86_64-apple-darwin": "bdc253944650ebff37b1b68f53618a530a1c50ca1ccdce368bc9cc1d3e30e1f8",
+    "x86_64-pc-windows-gnu": "77853f37f7501c6aabb3db84753ae8d91966d7cfe10a31aaa592d778ccf98aa1",
+    "x86_64-unknown-linux-gnu": "91b69ba359b552da9f3d5eacf7a9d30c718fd020ebee8a25044ca4698990f001"
   },
   "macos_resigned": true
 }
