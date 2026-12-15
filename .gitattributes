@@ -29,4 +29,3 @@ go.work.sum text eol=lf
 # vendored 内核二进制：显式阻断 EOL/文本转换——checkout 时 CRLF→LF 会损坏 exe
 # 且造成 sha256 与 manifest 不配对（Windows 开发机克隆即损坏）。
 pkg/coreapi/sidecar/core/** -text
-pkg/coreapi/sidecar/core/aarch64-apple-darwin/eos-core filter=lfs diff=lfs merge=lfs -text
