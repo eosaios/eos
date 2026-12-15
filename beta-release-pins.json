@@ -1,23 +1,23 @@
 {
   "channel": "beta",
-  "core_source_commit": "a9d19bc4748642ee5ae36fafb5a7a9b8158b83a5",
-  "core_beta_commit": "e3f3e014764fa83efa783efea2185ff81792cb15",
-  "signed_sidecar_run": 49476625483,
+  "core_source_commit": "aeeb958c6dc7e5c65314ecfb25458078ee734e78",
+  "core_beta_commit": "aeeb958c6dc7e5c65314ecfb25458078ee734e78",
+  "signed_sidecar_run": 49491138003,
   "signed_sidecar_runs": {
-    "aarch64-apple-darwin": 49476625483,
-    "aarch64-unknown-linux-gnu": 49476625483,
-    "x86_64-apple-darwin": 49480470830,
-    "x86_64-pc-windows-gnu": 49476625483,
-    "x86_64-unknown-linux-gnu": 49476625483
+    "aarch64-apple-darwin": 49491138003,
+    "aarch64-unknown-linux-gnu": 49491138003,
+    "x86_64-apple-darwin": 49491138003,
+    "x86_64-pc-windows-gnu": 49491138003,
+    "x86_64-unknown-linux-gnu": 49491138003
   },
   "catalog_sha256": "ba119e34d97c6abe0589c9cc3a92e3459d59430f9f4ace197096efc09c4f88f5",
-  "version": "v1.0.0-beta.42",
+  "version": "v1.0.0-beta.43",
   "core_sha256": {
-    "aarch64-apple-darwin": "50eb06dd729953e592f2d8bbf8cfc2662abc0b04ff3fa4ab7a944bb1c02476a5",
-    "aarch64-unknown-linux-gnu": "8d320692a46d1d6e539ef305c3b28726703e6ab2de69cd727b191bbbb8249a87",
-    "x86_64-apple-darwin": "bce54f456ea12fa7cae62706e91955a6c1d31e40451496c3ce823c5fe7c01bfc",
-    "x86_64-pc-windows-gnu": "9144788f0706222948bc551c8cb8a4da0a19d69767ef423c14651e85a0de661d",
-    "x86_64-unknown-linux-gnu": "22d7f577585cd120ef901548af32ab35d768766a7b6f8c5da072cd4bab5f55fe"
+    "aarch64-apple-darwin": "924e87715e8b5644e029eae95c3b8ef3fe0cba9891527ff6f185e197deff41cd",
+    "aarch64-unknown-linux-gnu": "6816bb376a8d352b6dd668960f2233414d91cbb5ffd7ae50c9a30c8eb3bcb5e2",
+    "x86_64-apple-darwin": "1b9de6a8a947f577c438c5237c597d770a85e0f18f43ef1ad78010677686d2cd",
+    "x86_64-pc-windows-gnu": "e502bb29874533e32da451b388d4e9b7f4c5fffcbc600594838eaf648b62d749",
+    "x86_64-unknown-linux-gnu": "5b6b142f7c4138669b5ca16544e4160956ae903b41fd78661b9dbd0e57cc5066"
   },
   "macos_resigned": true
 }
