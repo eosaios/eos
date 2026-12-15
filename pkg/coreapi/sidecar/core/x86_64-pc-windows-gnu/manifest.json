@@ -1,12 +1,12 @@
 {
+  "source_commit": "a9d19bc4748642ee5ae36fafb5a7a9b8158b83a5",
   "schema_version": "1.0",
   "core_version": "0.1.0",
   "api_version": "v1",
   "target": "x86_64-pc-windows-gnu",
   "binary": "eos-core.exe",
-  "sha256": "sha256:88f5b555087df2e253967364e86e67ea174b1112da9b361f2e81196b04d49063",
-  "signature": "ed25519:47nnqSHt1MQDFNMLkzlzgu+ivqhOSOgqFA05boci1E1nBUVyLIE7UyVL91VnGAlJGFi8A7PvIfZWx0dnTq66DQ==",
-  "signature_algorithm": "ed25519",
+  "sha256": "sha256:9144788f0706222948bc551c8cb8a4da0a19d69767ef423c14651e85a0de661d",
+  "signature": "ed25519:8u1zldYbZo5dCVjf3voD1HlALjFVOwVSUqxwRXZgKupw9o47kucSI3CgMtjuLi0K2cwCwB72zImr6sdilBM1CA==",
   "min_cli_version": "v1.0.0-beta.1",
   "features": [
     "plugin/market/identity",
@@ -133,9 +133,6 @@
     "plugin/list",
     "plugin/remove",
     "plugin/search",
-    "network/list",
-    "network/get",
-    "network/clear",
     "versions/list",
     "versions/rollback",
     "versions/delete",
@@ -232,5 +229,5 @@
     "agent/control",
     "diagnostics/startup"
   ],
-  "source_commit": "40fa91fbd3824801243a68ae9cd69536cf785264"
+  "signature_algorithm": "ed25519"
 }

@@ -1,13 +1,7 @@
 {
-  "schema_version": "1.0",
-  "core_version": "0.1.0",
   "api_version": "v1",
-  "target": "x86_64-apple-darwin",
   "binary": "eos-core",
-  "sha256": "sha256:d242c4c1244a4569a3f88e608b1e2939dca04b18e8e66af1a2ba03681195f443",
-  "signature": "ed25519:5BWLNLo/+fS62L+QHbluA9kkndSipZ5H9FwspRK9QLlo4ZqND9AdfrYfGFHbrFQKr4QWfZzfGgBpC1Y/Rv3pAg==",
-  "signature_algorithm": "ed25519",
-  "min_cli_version": "v1.0.0-beta.1",
+  "core_version": "0.1.0",
   "features": [
     "plugin/market/identity",
     "plugin/market/host",
@@ -133,9 +127,6 @@
     "plugin/list",
     "plugin/remove",
     "plugin/search",
-    "network/list",
-    "network/get",
-    "network/clear",
     "versions/list",
     "versions/rollback",
     "versions/delete",
@@ -232,5 +223,11 @@
     "agent/control",
     "diagnostics/startup"
   ],
-  "source_commit": "40fa91fbd3824801243a68ae9cd69536cf785264"
+  "min_cli_version": "v1.0.0-beta.1",
+  "schema_version": "1.0",
+  "sha256": "sha256:bce54f456ea12fa7cae62706e91955a6c1d31e40451496c3ce823c5fe7c01bfc",
+  "signature": "ed25519:UrR1flnLW8GPQVqYUug98WD3MiYXMd5VIwURdano3borHSn/AGkXlk93ceBxgaG0f8vt4v/Ac3dyThPjacB6AQ==",
+  "signature_algorithm": "ed25519",
+  "source_commit": "a9d19bc4748642ee5ae36fafb5a7a9b8158b83a5",
+  "target": "x86_64-apple-darwin"
 }
