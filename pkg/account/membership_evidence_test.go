@@ -36,10 +36,14 @@ func TestMembershipRequiresHistoryAndPreservesEvidence(t *testing.T) {
 				case "/api/v1/auth/me":
 					reply(w, map[string]string{"user_id": "user1"})
 				case "/api/v1/me/entitlements":
-					fmt.Fprint(w, `{"data":`+entitlements+`}`)
+					if _, err := fmt.Fprint(w, `{"data":`+entitlements+`}`); err != nil {
+						t.Error(err)
+					}
 				case "/api/v1/me/memberships":
 					w.WriteHeader(tc.status)
-					fmt.Fprint(w, tc.body)
+					if _, err := fmt.Fprint(w, tc.body); err != nil {
+						t.Error(err)
+					}
 				default:
 					t.Errorf("unexpected path %s", r.URL.Path)
 					w.WriteHeader(404)
@@ -122,13 +126,17 @@ func TestMembershipHistoryUnauthorizedRefreshRechecksUser(t *testing.T) {
 				case "/api/v1/auth/refresh":
 					reply(w, map[string]any{"access_token": "new", "refresh_token": "new-refresh", "access_token_expires_in": 3600})
 				case "/api/v1/me/entitlements":
-					fmt.Fprint(w, `{"data":`+membershipFixture+`}`)
+					if _, err := fmt.Fprint(w, `{"data":`+membershipFixture+`}`); err != nil {
+						t.Error(err)
+					}
 				case "/api/v1/me/memberships":
 					if auth == "Bearer old" {
 						w.WriteHeader(http.StatusUnauthorized)
 						return
 					}
-					fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`)
+					if _, err := fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`); err != nil {
+						t.Error(err)
+					}
 				default:
 					t.Errorf("unexpected path %s", r.URL.Path)
 					w.WriteHeader(404)

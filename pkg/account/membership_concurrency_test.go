@@ -27,7 +27,9 @@ func TestMembershipSerializesConcurrentLogin(t *testing.T) {
 				t.Error(err)
 			}
 		case "/api/v1/me/memberships":
-			fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`)
+			if _, err := fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`); err != nil {
+				t.Error(err)
+			}
 		case "/api/v1/auth/desktop/ticket-exchange":
 			reply(w, map[string]any{"access_token": "user2-token", "refresh_token": "refresh2", "access_token_expires_in": 3600})
 		default:

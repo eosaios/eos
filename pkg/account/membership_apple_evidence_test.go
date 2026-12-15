@@ -16,9 +16,13 @@ func TestMembershipPreservesAppleHistoryWhenPlanAndPeriodChange(t *testing.T) {
 		case "/api/v1/auth/me":
 			reply(w, map[string]string{"user_id": "user1"})
 		case "/api/v1/me/entitlements":
-			fmt.Fprint(w, `{"data":`+membershipFixture+`}`)
+			if _, err := fmt.Fprint(w, `{"data":`+membershipFixture+`}`); err != nil {
+				t.Error(err)
+			}
 		case "/api/v1/me/memberships":
-			fmt.Fprint(w, `{"data":`+history+`}`)
+			if _, err := fmt.Fprint(w, `{"data":`+history+`}`); err != nil {
+				t.Error(err)
+			}
 		default:
 			t.Errorf("unexpected path: %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)

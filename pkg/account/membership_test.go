@@ -89,7 +89,9 @@ func TestMembershipResponses(t *testing.T) {
 						t.Error(err)
 					}
 				case "/api/v1/me/memberships":
-					fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`)
+					if _, err := fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`); err != nil {
+						t.Error(err)
+					}
 				default:
 					t.Errorf("unexpected path: %s", r.URL.Path)
 					w.WriteHeader(http.StatusNotFound)
@@ -199,7 +201,9 @@ func TestMembershipRefresh(t *testing.T) {
 						t.Error(err)
 					}
 				case "/api/v1/me/memberships":
-					fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`)
+					if _, err := fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`); err != nil {
+						t.Error(err)
+					}
 				default:
 					t.Errorf("unexpected path: %s", r.URL.Path)
 					w.WriteHeader(http.StatusNotFound)
@@ -270,7 +274,9 @@ func TestMembershipSerializesLogoutAndAccountSwitch(t *testing.T) {
 				t.Error(err)
 			}
 		case "/api/v1/me/memberships":
-			fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`)
+			if _, err := fmt.Fprint(w, `{"data":`+membershipHistoryFixture+`}`); err != nil {
+				t.Error(err)
+			}
 		default:
 			t.Errorf("unexpected request: %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
