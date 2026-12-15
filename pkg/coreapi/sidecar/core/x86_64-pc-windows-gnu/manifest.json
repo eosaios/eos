@@ -1,12 +1,12 @@
 {
-  "source_commit": "aeeb958c6dc7e5c65314ecfb25458078ee734e78",
+  "source_commit": "5ca5ed22c08d795d0971e21ccfb69012575fd439",
   "schema_version": "1.0",
   "core_version": "0.1.0",
   "api_version": "v1",
   "target": "x86_64-pc-windows-gnu",
   "binary": "eos-core.exe",
-  "sha256": "sha256:e502bb29874533e32da451b388d4e9b7f4c5fffcbc600594838eaf648b62d749",
-  "signature": "ed25519:h2+um8XvQa2ykP8U00Ylpob5QIWtqQSpjp7VIeK5Dc00jA8JFHcaeZOWI2lxoik14zhGnTYwWxA2VPBfsixIAw==",
+  "sha256": "sha256:6c96b91fc20c124d9e7c5f49e84fb3eae9e1c69a8a916590c23659c9df8aa957",
+  "signature": "ed25519:wCYgbmJHRZh36RveMtHEKAqHZs0DoG8T87dVTONtzQ1nCYAn1ATfWus0YO1YAV+0Ab2uKrxlUDWe7UZD1+uGDg==",
   "min_cli_version": "v1.0.0-beta.1",
   "features": [
     "plugin/market/identity",

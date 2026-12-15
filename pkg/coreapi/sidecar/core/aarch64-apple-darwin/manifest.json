@@ -225,9 +225,9 @@
   ],
   "min_cli_version": "v1.0.0-beta.1",
   "schema_version": "1.0",
-  "sha256": "sha256:924e87715e8b5644e029eae95c3b8ef3fe0cba9891527ff6f185e197deff41cd",
-  "signature": "ed25519:Je6/a3ZO7g55EMN1uSPOUAJepP9dhXcYZTWtBF7pRYiIIcWPxZQBPEhF1eTj1HfWGokGb74JQJrr5kXL0pk9BQ==",
+  "sha256": "sha256:ab4f2af5da659409bccf9b776f98a7d928292bd3bc693e2ba39914e8e4cf490c",
+  "signature": "ed25519:Gw76Bpmg9d1Z276hcLv6QVLz8Krh+nOQWBmSy7T40PqebqQx9e8MyBrMxqNgnBUujl09AISvCvN4o/ENsP+nDg==",
   "signature_algorithm": "ed25519",
-  "source_commit": "aeeb958c6dc7e5c65314ecfb25458078ee734e78",
+  "source_commit": "5ca5ed22c08d795d0971e21ccfb69012575fd439",
   "target": "aarch64-apple-darwin"
 }
