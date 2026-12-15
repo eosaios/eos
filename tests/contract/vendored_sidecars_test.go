@@ -11,9 +11,9 @@ import (
 // different OS or EOS_TEST_CORE_MANIFEST selects a local development binary.
 func TestVendoredSidecarsMatchProtocol(t *testing.T) {
 	schema := loadRustSchema(t)
-	expected := make([]string, 0, len(schema.Methods))
+	all := make(map[string]bool, len(schema.Methods))
 	for _, method := range schema.Methods {
-		expected = append(expected, method.Name)
+		all[method.Name] = true
 	}
 	for _, target := range []string{
 		"aarch64-apple-darwin", "x86_64-apple-darwin",
@@ -31,6 +31,11 @@ func TestVendoredSidecarsMatchProtocol(t *testing.T) {
 			}
 			if err := sidecar.VerifySignature(manifest, sidecar.DefaultPublicKey()); err != nil {
 				t.Fatal(err)
+			}
+			contract := distributionMethods(t, path, all)
+			expected := make([]string, 0, len(contract))
+			for name := range contract {
+				expected = append(expected, name)
 			}
 			if err := manifest.RequireFeatures(expected); err != nil {
 				t.Fatal(err)
