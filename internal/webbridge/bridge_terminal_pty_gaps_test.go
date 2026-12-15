@@ -15,7 +15,8 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strings"
+	"os/exec"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -55,9 +56,15 @@ func TestPosixPtyBackendLifecycle(t *testing.T) {
 		t.Fatalf("Close error = %v", err)
 	}
 	waitErr := backend.Wait(context.Background())
-	// Close 发 SIGHUP：bash 以 signal: hangup 退出属正常收尾（生产侧忽略
-	// Wait 返回值），此处同样接受。
-	if waitErr != nil && !shouldIgnoreTerminalProcessError(waitErr) && !strings.Contains(waitErr.Error(), "hangup") {
+	// Close sends SIGHUP followed by Kill. Only those two signals are expected.
+	if waitErr != nil && !shouldIgnoreTerminalProcessError(waitErr) {
+		var exit *exec.ExitError
+		if errors.As(waitErr, &exit) {
+			if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() &&
+				(status.Signal() == syscall.SIGHUP || status.Signal() == syscall.SIGKILL) {
+				return
+			}
+		}
 		t.Fatalf("Wait error = %v", waitErr)
 	}
 }
