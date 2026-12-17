@@ -310,7 +310,7 @@ Boundaries:
 - Browser MCP is for real interaction, verification, and screenshots
 - Use `/status`, the MCP panel, or runtime status to inspect connectivity
 
-## Open-Source Usage Notes
+## Usage and Publishing Notes
 
 - EOS creates `.eos/` runtime data in the working directory, including sessions, checkpoints, and version snapshots
 - Exclude `.eos/`, `.eos.json`, `.env`, logs, and local config from version control
@@ -323,7 +323,7 @@ This project is released under the EOS Non-Commercial License v1.1. See [LICENSE
 
 - Free for personal and non-commercial use
 - Non-commercial compilation, modification, and redistribution are allowed
-- Derivative works must remain open source under the same license
+- Derivative works must remain source-available under the same license
 - Commercial use is prohibited, including internal enterprise production, paid services, SaaS, and commercial redistribution
 - Commercial use requires separate written authorization from the copyright holder
 
