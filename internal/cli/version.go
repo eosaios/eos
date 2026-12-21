@@ -22,7 +22,8 @@ func printVersion() {
 	if version.BuildCommit != "" && version.BuildCommit != "unknown" {
 		fmt.Printf("commit %s, built %s\n", version.BuildCommit, version.BuildDate)
 	}
-	fmt.Println("© 2026 EOSAIOS · https://eosaios.com")
+	// 版权行跟随根命令的界面语言：中文显示「保留所有权利。」，其余语言显示英文。
+	fmt.Println(i18n.T("version.copyright", rootLang()))
 }
 
 func newVersionCmd() *cobra.Command {

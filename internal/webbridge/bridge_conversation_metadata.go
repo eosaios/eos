@@ -209,3 +209,30 @@ func runtimeNestedStringSliceValue(payload map[string]any, keys ...string) []str
 	}
 	return nil
 }
+
+func metadataContextBudget(value any) *ContextBudgetUsage {
+	obj, ok := value.(map[string]any)
+	if !ok {
+		return nil
+	}
+	source, _ := obj["input_source"].(string)
+	if source != "estimate" && source != "provider_usage" {
+		return nil
+	}
+	tokenizer, _ := obj["tokenizer"].(string)
+	var cached *int64
+	if obj["cached_input_tokens"] != nil {
+		value := metadataInt64(obj["cached_input_tokens"])
+		if value >= 0 {
+			cached = &value
+		}
+	}
+	return &ContextBudgetUsage{
+		CachedInputTokens:    cached,
+		EstimatedInputTokens: metadataInt64(obj["estimated_input_tokens"]),
+		ContextWindow:        metadataInt64(obj["context_window"]),
+		OutputLimit:          metadataInt64(obj["output_limit"]),
+		Tokenizer:            tokenizer,
+		InputSource:          source,
+	}
+}

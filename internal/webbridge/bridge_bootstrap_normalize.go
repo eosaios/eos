@@ -17,7 +17,6 @@ func normalizeBootstrapState(state BootstrapState) BootstrapState {
 	state.Plugins = nonNilSlice(state.Plugins)
 	state.CostItems = nonNilSlice(state.CostItems)
 	state.Versions = nonNilSlice(state.Versions)
-	state.RulesState.Workspaces = nonNilSlice(state.RulesState.Workspaces)
 	state.Tasks = nonNilSlice(state.Tasks)
 	state.Sessions = nonNilSlice(state.Sessions)
 	state.Messages = nonNilSlice(state.Messages)
@@ -39,9 +38,13 @@ func normalizeBootstrapState(state BootstrapState) BootstrapState {
 	state.ExecutionMode = normalizeExecutionMode(state.ExecutionMode)
 	state.Permission.ExecutionMode = normalizeExecutionMode(state.Permission.ExecutionMode)
 	state.Settings.Runtime.ExecutionMode = normalizeExecutionMode(state.Settings.Runtime.ExecutionMode)
-	state.Permission.SandboxMode = NormalizeSandboxMode(state.Permission.SandboxMode)
+	switch state.Permission.SandboxMode {
+	case "read-only", "workspace-write", "danger-full-access":
+	default:
+		state.Permission.SandboxMode = "unknown"
+	}
 	state.Settings.Runtime.SandboxMode = NormalizeSandboxMode(state.Settings.Runtime.SandboxMode)
-	state.Permission.AllowAll = state.Permission.SandboxMode == "danger-full-access"
+	state.Permission.AllowAll = state.Permission.AllowAll && state.Permission.SandboxMode == "danger-full-access" && state.Permission.ApprovalMode == "never"
 
 	state.Permission.AllowedCategories = nonNilSlice(state.Permission.AllowedCategories)
 	state.Bash.Output = nonNilSlice(state.Bash.Output)

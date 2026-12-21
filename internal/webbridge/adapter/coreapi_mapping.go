@@ -54,6 +54,7 @@ func runtimeSnapshotFromCoreAPI(snapshot coreapi.StateSnapshot) RuntimeSnapshot 
 			Status:    task.Status,
 			StartedAt: task.StartedAt,
 			Label:     task.Label,
+			Summary:   task.BackgroundSummary(),
 			CanKill:   task.CanKill,
 			Workspace: task.Workspace,
 		})
@@ -152,7 +153,7 @@ func guiSettingsFromCoreAPI(settings coreapi.Settings) GUISettings {
 func permissionSnapshotFromCoreAPI(snapshot coreapi.PermissionSnapshot) PermissionSnapshot {
 	return PermissionSnapshot{
 		ExecutionMode: normalizeExecutionMode(snapshot.ExecutionMode),
-		SandboxMode:   normalizeSandboxMode(snapshot.SandboxMode),
+		SandboxMode:   strings.TrimSpace(snapshot.SandboxMode),
 		// 内核 ApprovalMode serde 只输出标准 kebab-case，读取侧无需别名映射。
 		ApprovalMode:      strings.TrimSpace(snapshot.ApprovalMode),
 		AllowAll:          snapshot.AllowAll,
@@ -256,6 +257,7 @@ func BackgroundTasksFromCoreAPI(items []coreapi.TaskSnapshot) []BackgroundTask {
 			Status:    strings.TrimSpace(item.Status),
 			StartedAt: item.StartedAt,
 			Label:     strings.TrimSpace(item.Label),
+			Summary:   item.BackgroundSummary(),
 			CanKill:   item.CanKill,
 			Workspace: strings.TrimSpace(item.Workspace),
 		})
@@ -276,6 +278,8 @@ func modelConfigsFromCoreAPI(items []coreapi.ModelConfig) []ModelConfig {
 			SupportsReasoningEffort: item.SupportsReasoningEffort,
 			ReasoningLevels:         append([]string(nil), item.ReasoningLevels...),
 			SupportsVision:          item.SupportsVision,
+			EffectiveCapabilities:   item.EffectiveCapabilities,
+			ConfiguredCapabilities:  item.ConfiguredCapabilities,
 			SupportsTools:           item.SupportsTools,
 			ProviderID:              strings.TrimSpace(item.ProviderID),
 			Format:                  strings.TrimSpace(item.Format),
@@ -475,15 +479,16 @@ func sessionMetasFromCoreAPI(items []coreapi.Session) []SessionMeta {
 
 func sessionMetaFromCoreAPI(item coreapi.Session) SessionMeta {
 	meta := SessionMeta{
-		ID:          strings.TrimSpace(item.ID),
-		SavedAt:     firstNonZeroCoreAPITime(item.UpdatedAt, item.CreatedAt),
-		Model:       coreAPIMetadataString(item.Metadata, "model"),
-		Summary:     coreAPIMetadataString(item.Metadata, "summary"),
-		Preview:     coreAPIMetadataString(item.Metadata, "preview"),
-		Title:       coreAPIMetadataString(item.Metadata, "title"),
-		Rounds:      coreAPIMetadataInt(item.Metadata, "rounds"),
-		Tokens:      coreAPIMetadataInt(item.Metadata, "tokens"),
-		SandboxMode: normalizeSessionSandboxMode(coreAPIMetadataString(item.Metadata, "sandbox_mode")),
+		ID:                   strings.TrimSpace(item.ID),
+		SavedAt:              firstNonZeroCoreAPITime(item.UpdatedAt, item.CreatedAt),
+		Model:                coreAPIMetadataString(item.Metadata, "model"),
+		Summary:              coreAPIMetadataString(item.Metadata, "summary"),
+		Preview:              coreAPIMetadataString(item.Metadata, "preview"),
+		Title:                coreAPIMetadataString(item.Metadata, "title"),
+		Rounds:               coreAPIMetadataInt(item.Metadata, "rounds"),
+		Tokens:               coreAPIMetadataInt(item.Metadata, "tokens"),
+		PermissionScopeSaved: item.Metadata["tool_permission_scope"] != nil,
+		SandboxMode:          normalizeSessionSandboxMode(coreAPIMetadataString(item.Metadata, "sandbox_mode")),
 	}
 	if meta.Title == "" {
 		meta.Title = meta.ID

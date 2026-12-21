@@ -1,14 +1,23 @@
 {
   "channel": "beta",
-  "version": "v1.0.0-beta.41",
-  "core_source_commit": "dc7fd9d9d87a679309d5dd57c9b002821d5dee10",
-  "core_beta_commit": "236b0fa82af1ea12ba72bcccd67e51535bb11208",
-  "signed_sidecar_run": 41617187822,
+  "core_source_commit": "a11be267b990d500d8f18ca599fb7640ab2a0b11",
+  "core_beta_commit": "a11be267b990d500d8f18ca599fb7640ab2a0b11",
+  "signed_sidecar_run": 50625087268,
+  "signed_sidecar_runs": {
+    "aarch64-apple-darwin": 50625087268,
+    "aarch64-unknown-linux-gnu": 50625087268,
+    "x86_64-apple-darwin": 50625087268,
+    "x86_64-pc-windows-gnu": 50625087268,
+    "x86_64-unknown-linux-gnu": 50625087268
+  },
+  "catalog_sha256": "64729e324960ac740ada94b666bd77174024753d68d1db57bc5ad43d40bd30dd",
+  "version": "v1.0.0-beta.46",
   "core_sha256": {
-    "aarch64-apple-darwin": "87045e86ea19bd650bcfa721fdafd0812d62ba66e03c4508633214da65151fef",
-    "aarch64-unknown-linux-gnu": "ffe611b589bb8a2fae9affeda1afae6b6230f80aa2ba5f595bb62141b920c396",
-    "x86_64-apple-darwin": "137af2ea891e933a7068b2499c58c24e83930f667bc3449847c6d1b4f572fcab",
-    "x86_64-pc-windows-gnu": "4105c6108dc594d7be5b8b4cf2cd3497ec5e685d3c8e2cbbdb89f23ad285b253",
-    "x86_64-unknown-linux-gnu": "78521b4b4bf648edb88816023c3cc1e0ba36ee10d9052f3c3d1aebb07a218155"
-  }
+    "aarch64-apple-darwin": "a127374a5f327dc7070253c3c5e36642119a0331dd08616d3e8fae219038284e",
+    "aarch64-unknown-linux-gnu": "ccd6b182a2eaacab0ae27c69976b05c2ffe86aaae4864a14701d7be1ae38c4a9",
+    "x86_64-apple-darwin": "7b67c48eecc109c01d35a6d780e2c041b5365c4b1d81d1db5217adb6c8a4442f",
+    "x86_64-pc-windows-gnu": "0a52113b80299ecee58d52605df688a9bdd22c6a0479fb2d5590cf9a21e9ee10",
+    "x86_64-unknown-linux-gnu": "9a7fd2c8c5c40d4c6d835791b875451ee7e83e2d64f26adc4a1dc9a220db4f7a"
+  },
+  "macos_resigned": true
 }

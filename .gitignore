@@ -76,8 +76,7 @@ internal/.eos/
 scripts/eos-signing-key.pem
 **/eos-signing-key.pem
 
-# 测试污染产物（/init 写文件、临时脚本）——杂散文件不入库
-/internal/ui/EOS.md
+# 本地临时脚本
 /internal/ui/md
 
 /docs/

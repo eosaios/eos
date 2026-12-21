@@ -353,7 +353,7 @@ func TestGatewayGitVersionsSettingsInsightSweep(t *testing.T) {
 		protocoljsonrpc.MethodConfigSettingsGet:          map[string]any{},
 		protocoljsonrpc.MethodConfigSettingsSave:         map[string]any{},
 		protocoljsonrpc.MethodApprovalList:               map[string]any{"approvals": []any{}},
-		protocoljsonrpc.MethodApprovalRespond:            map[string]any{},
+		protocoljsonrpc.MethodApprovalRespond:            map[string]any{"accepted": true},
 		protocoljsonrpc.MethodPermissionSnapshot:         map[string]any{},
 		protocoljsonrpc.MethodWorkspaceRollbackApply:     map[string]any{},
 		protocoljsonrpc.MethodInsightPlanSnapshot:        map[string]any{},
@@ -375,7 +375,10 @@ func TestGatewayGitVersionsSettingsInsightSweep(t *testing.T) {
 		name string
 		fn   func() error
 	}{
-		{"git stage", func() error { return g.CoreGitStageRPC(ctx, "/tmp/ws", nil, true, false) }},
+		{"git stage", func() error {
+			_, err := g.CoreGitStageRPC(ctx, coreapi.GitStageRequest{WorkspaceRoot: "/tmp/ws", All: true})
+			return err
+		}},
 		{"git merge abort", func() error { return g.CoreGitMergeAbortRPC(ctx, "/tmp/ws") }},
 		{"version rollback", func() error { return g.CoreRollbackVersionRPC(ctx, "v1") }},
 		{"version delete", func() error { return g.CoreDeleteVersionRPC(ctx, "v1") }},

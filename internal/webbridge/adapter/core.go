@@ -35,6 +35,7 @@ type BackgroundTask struct {
 	Status    string
 	StartedAt time.Time
 	Label     string
+	Summary   string
 	CanKill   bool
 	Logs      []string
 	Workspace string
@@ -76,16 +77,18 @@ type ModelConfig struct {
 	Active                  bool
 	SupportsReasoningEffort bool
 	// 思考档位（空 = 未标注，前端回落通用四档）。
-	ReasoningLevels []string
-	SupportsVision  bool
-	SupportsTools   bool
-	ProviderID      string
-	Format          string
-	PresetID        string
-	ContextWindow   int64
-	EditKind        string
-	CanEdit         bool
-	CanDelete       bool
+	ReasoningLevels        []string
+	SupportsVision         bool
+	SupportsTools          bool
+	EffectiveCapabilities  *coreapi.ModelCapabilityMetadata
+	ConfiguredCapabilities *coreapi.ModelCapabilityMetadata
+	ProviderID             string
+	Format                 string
+	PresetID               string
+	ContextWindow          int64
+	EditKind               string
+	CanEdit                bool
+	CanDelete              bool
 }
 
 type ModelProviderOption struct {
@@ -176,15 +179,16 @@ type WorkspaceSnapshot struct {
 }
 
 type SessionMeta struct {
-	ID          string
-	SavedAt     time.Time
-	Model       string
-	Summary     string
-	Preview     string
-	Title       string
-	Rounds      int
-	Tokens      int
-	SandboxMode string
+	ID                   string
+	SavedAt              time.Time
+	Model                string
+	Summary              string
+	Preview              string
+	Title                string
+	Rounds               int
+	Tokens               int
+	SandboxMode          string
+	PermissionScopeSaved bool
 }
 
 type SessionSnapshot struct {
@@ -482,8 +486,6 @@ type Core interface {
 	CostSummary() string
 	UsageSummary() UsageSummary
 	CostItems() []CostItem
-	GetRules() string
-	SaveRules(string)
 	ResetRules()
 	GetSettings() GUISettings
 	SaveSettings(GUISettings)

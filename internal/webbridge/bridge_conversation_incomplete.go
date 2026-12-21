@@ -16,21 +16,18 @@ package webbridge
 //     按钮触发的停止。按「已停止」收尾，而不是让流关闭后的兜底逻辑把它报成
 //     「流式响应异常结束」。
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/eosaios/eos/pkg/coreapi"
+)
 
 // incompleteItemIDSep 是内核说明行 item id 里的分隔符：`<turn_id>_incomplete_<reason>`。
 // 原因编在 id 里，会话重载后据此还原（文案可变，原因不丢）。
 const incompleteItemIDSep = "_incomplete_"
 
-// knownIncompleteReasons 是内核会给出的全部原因。
-var knownIncompleteReasons = []string{"max_output_tokens", "content_filter", "iteration_limit"}
-
-// runtimeIncompleteReason 读出 turn.completed 的未完成原因；正常完成返回空串。
 func runtimeIncompleteReason(payload map[string]any) string {
-	if !strings.EqualFold(strings.TrimSpace(runtimeStringValue(payload, "status")), "incomplete") {
-		return ""
-	}
-	return normalizeIncompleteReason(runtimeStringValue(payload, "reason"))
+	return coreapi.TurnIncompleteReason(payload)
 }
 
 // incompleteReasonFromItemID 从内核说明行的 item id 还原原因；不是说明行返回空串。
@@ -39,22 +36,7 @@ func incompleteReasonFromItemID(itemID string) string {
 	if !found {
 		return ""
 	}
-	return normalizeIncompleteReason(reason)
-}
-
-// normalizeIncompleteReason 归一原因：认识的原样返回；没见过的归为 unknown
-// （仍按未完成处理，不猜具体含义）；空串表示不是未完成。
-func normalizeIncompleteReason(reason string) string {
-	reason = strings.ToLower(strings.TrimSpace(reason))
-	if reason == "" {
-		return ""
-	}
-	for _, known := range knownIncompleteReasons {
-		if reason == known {
-			return reason
-		}
-	}
-	return "unknown"
+	return coreapi.LegacyIncompleteReason(reason)
 }
 
 // markMessageIncomplete 给消息打上未完成标记，界面据此在说明行之后提供「继续」。
@@ -72,7 +54,9 @@ func (s *BridgeService) markMessageIncomplete(session *sessionState, messageID, 
 // 这里只需要覆盖「内核先于本地状态收尾」的情况：此前这类事件落到空分支，随后
 // 流关闭，被 finishConversation 判成「流式响应异常结束」——一次正常的停止被展示成故障。
 func (s *BridgeService) handleConversationInterruptedLocked(frame conversationEventFrame) {
-	if frame.assistantCompleted {
+	pending, _ := payloadForItem(frame.event)["tool_shutdown_pending"].(bool)
+	background, _ := payloadForItem(frame.event)["background_tasks_running"].(bool)
+	if frame.assistantCompleted && !pending && !background {
 		return
 	}
 	stoppedText := s.t("conversation.stopped")
@@ -80,8 +64,13 @@ func (s *BridgeService) handleConversationInterruptedLocked(frame conversationEv
 		// 本地停止：与失败路径的取消分支保持同一文案。
 		stoppedText = s.t("conversation.stopped_manual")
 	}
+	if pending {
+		stoppedText = "已停止本轮调度，仍在核实工具是否退出。"
+	} else if background {
+		stoppedText = "已停止本轮调度，后台任务仍在运行。"
+	}
 	frame.session.Running = false
-	frame.session.NeedsAttention = false
+	frame.session.NeedsAttention = pending || background
 	s.appendRuntimeEventLocked(frame.session, frame.assistantMessageID, "lifecycle", stoppedText, "", "failed")
 	s.setMessageStatus(frame.session, frame.assistantMessageID, stoppedText, "warning", "failed")
 }

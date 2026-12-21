@@ -47,6 +47,17 @@ class ReleaseCoreTests(unittest.TestCase):
                          {'cli_version': 'v1.0.0-beta.38', 'core_source_commit': 'a' * 40,
                           'core_target': 'target', 'core_sha256': self.sha})
 
+    def test_frozen_model_catalog_must_match_sidecar(self):
+        catalog = self.root / 'model-catalog-manifest.json'
+        catalog.write_text(json.dumps({'schema_version': 2, 'sha256': 'a' * 64}))
+        with self.assertRaisesRegex(ValueError, 'differs from the frozen release batch'):
+            verify('v1.0.0', self.file, self.core, catalog)
+        binary_data = b'signed-current-core' + b'a' * 64
+        (self.core / 'eos-core').write_bytes(binary_data)
+        self.manifest['sha256'] = 'sha256:' + hashlib.sha256(binary_data).hexdigest()
+        self.save()
+        self.assertEqual(verify('v1.0.0', self.file, self.core, catalog)['model_catalog_sha256'], 'a' * 64)
+
     def test_rejects_corrupt_binary(self):
         (self.core / 'eos-core').write_bytes(b'old-core')
         with self.assertRaisesRegex(ValueError, 'bytes differ'):

@@ -37,7 +37,7 @@ type bridgeRuntimeGateway interface {
 	CoreGitBranchesRPC(context.Context, string) (coreapi.GitBranchesResult, error)
 	CoreGitSummaryRPC(context.Context, string) (coreapi.GitSummaryResult, error)
 	CoreGitReposRPC(context.Context, string) (coreapi.GitReposResult, error)
-	CoreGitStageRPC(context.Context, string, []string, bool, bool) error
+	CoreGitStageRPC(context.Context, coreapi.GitStageRequest) (coreapi.GitStageResult, error)
 	CoreGitCommitRPC(context.Context, string, string) (coreapi.GitCommitResult, error)
 	CoreGitPushRPC(context.Context, string) (coreapi.GitPushResult, error)
 	CoreGitMergeAbortRPC(context.Context, string) error

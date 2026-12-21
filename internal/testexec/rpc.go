@@ -9,12 +9,20 @@ import (
 // RPCServer creates a framed JSON-RPC peer for process and CLI integration tests.
 // An "error" process argument makes requests fail; other arguments are ignored.
 func RPCServer(t testing.TB, methods []string) string {
+	return RPCServerWithTerminal(t, methods, map[string]any{})
+}
+
+func RPCServerWithTerminal(t testing.TB, methods []string, terminal map[string]any) string {
 	t.Helper()
 	encoded, err := json.Marshal(methods)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Build(t, "eos-core", fmt.Sprintf(rpcSource, string(encoded)))
+	payload, err := json.Marshal(terminal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Build(t, "eos-core", fmt.Sprintf(rpcSource, string(encoded), string(payload)))
 }
 
 const rpcSource = `package main
@@ -24,6 +32,8 @@ func notify(kind,sid,tid string,payload any){send(map[string]any{"jsonrpc":"2.0"
 func main(){
  var methods []string
  if err:=json.Unmarshal([]byte(%q),&methods);err!=nil{panic(err)}
+ var terminal map[string]any
+ if err:=json.Unmarshal([]byte(%q),&terminal);err!=nil{panic(err)}
  reader:=bufio.NewReader(os.Stdin)
  for {
   length:=0
@@ -44,7 +54,7 @@ func main(){
   case "event/subscribe":result=map[string]any{"subscription_id":"sub-stub"}
   }
   response["result"]=result;send(response)
-  if req.Method=="turn/start"{notify("turn.item_started",sid,tid,map[string]any{"item_id":"it-1"});notify("turn.item_delta",sid,tid,map[string]any{"delta":"你好，","delta_type":"text"});notify("turn.item_delta",sid,tid,map[string]any{"delta":"世界","delta_type":"text"});notify("turn.completed",sid,tid,map[string]any{})}
+  if req.Method=="turn/start"{notify("turn.item_started",sid,tid,map[string]any{"item_id":"it-1"});notify("turn.item_delta",sid,tid,map[string]any{"delta":"你好，","delta_type":"text"});notify("turn.item_delta",sid,tid,map[string]any{"delta":"世界","delta_type":"text"});notify("turn.completed",sid,tid,terminal)}
  }
 }
 `

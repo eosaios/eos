@@ -67,10 +67,10 @@ func TestCoreClientAdapterEngineHappyPaths(t *testing.T) {
 	if err := adapter.SaveSettings(ctx, settingsZero()); err != nil {
 		t.Errorf("SaveSettings: %v", err)
 	}
-	if _, err := adapter.RulesSnapshot(ctx); err != nil {
+	if _, err := adapter.InstructionsSnapshot(ctx, "/ws"); err != nil {
 		t.Errorf("RulesSnapshot: %v", err)
 	}
-	if err := adapter.SaveRules(ctx, "global", "rules"); err != nil {
+	if err := adapter.SaveInstructions(ctx, "global", "rules"); err != nil {
 		t.Errorf("SaveRules: %v", err)
 	}
 
@@ -111,7 +111,6 @@ func TestCoreClientAdapterEngineHappyPaths(t *testing.T) {
 		{"access", func() error { return adapter.SetAccessMode(ctx, "read-only") }},
 		{"apply", func() error { return adapter.ApplyAccessMode(ctx, "workspace-write") }},
 		{"approval", func() error { return adapter.SetApprovalMode(ctx, "never") }},
-		{"sync", func() error { return adapter.SyncModeSnapshots(ctx, "read-only", "workspace-write", "default") }},
 	} {
 		if err := setMode.call(); err != nil {
 			t.Errorf("%s mode: %v", setMode.name, err)
@@ -555,4 +554,15 @@ func TestCoreClientAdapterReloadAndExport(t *testing.T) {
 		t.Error("Reload without sidecar process should report unavailable")
 	}
 	adapter.ClearTokenHistory() // 只要求不 panic
+}
+
+func TestApplyAccessModeRejectsAnInconsistentCoreReceipt(t *testing.T) {
+	adapter, engine := newFakeAdapter(t)
+	engine.presetReceipt = &coreapi.PermissionSnapshot{
+		SandboxMode: "read-only", ApprovalMode: "never", AllowAll: true,
+	}
+	err := adapter.ApplyAccessMode(context.Background(), "read-only")
+	if err == nil || !strings.Contains(err.Error(), "Core confirmed permission") {
+		t.Fatalf("expected inconsistent receipt to be rejected, got %v", err)
+	}
 }

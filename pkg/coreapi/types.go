@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
+	"github.com/eosaios/eos/pkg/coreapi/generated"
 	"github.com/eosaios/eos/pkg/protocol"
 	"github.com/eosaios/eos/pkg/sandbox"
 )
@@ -99,13 +101,20 @@ type LSPService interface {
 }
 
 type ConfigService interface {
-	GetRules(context.Context) (string, error)
-	RulesSnapshot(context.Context) (RulesSnapshot, error)
-	SaveRules(context.Context, SaveRulesRequest) error
-	ResetRules(context.Context) error
+	InstructionsSnapshot(context.Context, InstructionsRequest) (InstructionsSnapshot, error)
+	SaveInstructions(context.Context, SaveInstructionsRequest) (InstructionDocument, error)
+	InitInstructions(context.Context, InstructionsRequest) (InstructionDocument, error)
 	GetSettings(context.Context) (Settings, error)
 	SaveSettings(context.Context, Settings) error
 }
+
+// PermissionPresetService is the scoped three-mode interface supported by current Core.
+type PermissionPresetService interface {
+	SetPreset(context.Context, PermissionPresetRequest) (PermissionSnapshot, error)
+	SnapshotForSession(context.Context, SessionRef) (PermissionSnapshot, error)
+	SetSessionApproval(context.Context, SessionRef, string) error
+}
+type PermissionPresetRequest = generated.PermissionModeRequest
 
 type PermissionService interface {
 	Snapshot(context.Context) (PermissionSnapshot, error)
@@ -413,10 +422,11 @@ type LSPLanguageRequest struct {
 	Language string `json:"language,omitempty"`
 }
 
-type SaveRulesRequest struct {
-	Scope   string `json:"scope,omitempty"`
-	Content string `json:"content"`
-}
+type InstructionsRequest = generated.InstructionsRequest
+type SaveInstructionsRequest = generated.SaveInstructionsRequest
+type InstructionDocument = generated.InstructionDocument
+type InstructionFileSource = generated.InstructionFileSource
+type InstructionsSnapshot = generated.InstructionsSnapshot
 
 type SetExtensionEnabledRequest struct {
 	Name    string `json:"name"`
@@ -739,6 +749,16 @@ type LoadSessionMessagesRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 }
 
+type ReadSessionHistoryRequest = generated.ReadSessionHistoryRequest
+type SessionHistoryPage = generated.SessionHistoryPage
+
+type ProjectSessionMessagesRequest struct {
+	SessionID     string           `json:"session_id"`
+	TurnID        string           `json:"turn_id"`
+	WorkspaceRoot string           `json:"workspace_root,omitempty"`
+	Messages      []SessionMessage `json:"messages,omitempty"`
+}
+
 type SaveSessionMessagesRequest struct {
 	SessionID     string           `json:"session_id,omitempty"`
 	WorkspaceRoot string           `json:"workspace_root,omitempty"`
@@ -829,6 +849,7 @@ type PendingApprovalListRequest struct {
 }
 
 type PendingApprovalItem struct {
+	CallID     string         `json:"call_id,omitempty"`
 	ApprovalID string         `json:"approval_id"`
 	SessionID  string         `json:"session_id"`
 	TurnID     string         `json:"turn_id"`
@@ -1111,19 +1132,6 @@ type Settings struct {
 	PromptTimeoutSecs *int64 `json:"prompt_timeout_secs,omitempty"`
 }
 
-type RuleDocument struct {
-	Scope     string    `json:"scope,omitempty"`
-	Path      string    `json:"path,omitempty"`
-	Content   string    `json:"content,omitempty"`
-	Exists    bool      `json:"exists"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
-}
-
-type RulesSnapshot struct {
-	ActiveRoot string         `json:"active_root,omitempty"`
-	Documents  []RuleDocument `json:"documents,omitempty"`
-}
-
 type PermissionSnapshot struct {
 	ExecutionMode           string   `json:"execution_mode,omitempty"`
 	AccessMode              string   `json:"access_mode,omitempty"`
@@ -1362,10 +1370,14 @@ type CostItem struct {
 	TotalTokens       *int      `json:"total_tokens,omitempty"`
 	// ContextInputTokens 是该 turn 最近一次请求的真实 prompt tokens ≈ 上下文规模；
 	// InputTokens 是各步累加的计费口径（多轮 ReAct 会远超窗口，不能当占用展示）。
-	ContextInputTokens *int     `json:"context_input_tokens,omitempty"`
-	CostUSD            *float64 `json:"cost_usd,omitempty"`
-	UsageKnown         bool     `json:"usage_known"`
-	CostKnown          bool     `json:"cost_known"`
+	ContextInputTokens *int `json:"context_input_tokens,omitempty"`
+	// LastRequestCachedInputTokens 与 ContextInputTokens 属于同一次请求。
+	LastRequestCachedInputTokens *int     `json:"last_request_cached_input_tokens,omitempty"`
+	SessionID                    string   `json:"session_id,omitempty"`
+	TurnID                       string   `json:"turn_id,omitempty"`
+	CostUSD                      *float64 `json:"cost_usd,omitempty"`
+	UsageKnown                   bool     `json:"usage_known"`
+	CostKnown                    bool     `json:"cost_known"`
 }
 
 type VersionItem struct {
@@ -1381,6 +1393,8 @@ type ModeSnapshot struct {
 	ReasoningLevel string `json:"reasoning_level,omitempty"`
 }
 
+type ModelCapabilityMetadata = generated.ModelCapabilityMetadata
+
 type ModelConfig struct {
 	Label                   string `json:"label,omitempty"`
 	Name                    string `json:"name"`
@@ -1392,12 +1406,14 @@ type ModelConfig struct {
 	SupportsReasoningEffort bool   `json:"supports_reasoning_effort"`
 	// ReasoningLevels 思考档位（空 = 未标注，前端回落通用四档；
 	// wire 档位词汇见内核 protocol model.rs：off/auto/minimal/low/medium/high/xhigh/max）。
-	ReasoningLevels []string `json:"reasoning_levels"`
-	SupportsVision  bool     `json:"supports_vision"`
-	SupportsTools   bool     `json:"supports_tools"`
-	ProviderID      string   `json:"provider_id,omitempty"`
-	Format          string   `json:"format,omitempty"`
-	PresetID        string   `json:"preset_id,omitempty"`
+	ReasoningLevels        []string                 `json:"reasoning_levels"`
+	SupportsVision         bool                     `json:"supports_vision"`
+	SupportsTools          bool                     `json:"supports_tools"`
+	EffectiveCapabilities  *ModelCapabilityMetadata `json:"effective_capabilities,omitempty"`
+	ConfiguredCapabilities *ModelCapabilityMetadata `json:"configured_capabilities,omitempty"`
+	ProviderID             string                   `json:"provider_id,omitempty"`
+	Format                 string                   `json:"format,omitempty"`
+	PresetID               string                   `json:"preset_id,omitempty"`
 	// ContextWindow 上下文窗口（tokens）。0 = 未标注（自定义/旧数据）；内核 model/list 按目录回填。
 	ContextWindow int64  `json:"context_window,omitempty"`
 	EditKind      string `json:"edit_kind,omitempty"`
@@ -1498,24 +1514,37 @@ type GitStatusRequest struct {
 }
 
 type GitChange struct {
-	Path  string `json:"path"`
-	State string `json:"state"`
+	OriginalPath string `json:"original_path,omitempty"`
+	Unstaged     bool   `json:"unstaged"`
+	Conflicted   bool   `json:"conflicted"`
+	Path         string `json:"path"`
+	State        string `json:"state"`
 	// Staged 取 porcelain XY 的 X 位（首个字符）非空格；untracked 恒为 false。
 	Staged bool `json:"staged"`
 }
 
 type GitSummaryRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	IncludeSnapshot bool   `json:"include_snapshot,omitempty"`
+	ExactRoot       bool   `json:"exact_root,omitempty"`
+	WorkspaceRoot   string `json:"workspace_root,omitempty"`
 }
 
 // GitSummaryResult 是仓库工作区概览：upstream 为空表示无上游
 // （未 push 过的分支 / detached HEAD），ahead/behind 此时为 0。
 type GitSummaryResult struct {
-	Branch   string      `json:"branch,omitempty"`
-	Upstream string      `json:"upstream,omitempty"`
-	Ahead    uint32      `json:"ahead"`
-	Behind   uint32      `json:"behind"`
-	Changes  []GitChange `json:"changes,omitempty"`
+	Snapshot        string      `json:"snapshot,omitempty"`
+	StageSnapshot   string      `json:"stage_snapshot,omitempty"`
+	Detached        bool        `json:"detached"`
+	Unborn          bool        `json:"unborn"`
+	UpstreamGone    bool        `json:"upstream_gone"`
+	MergeInProgress bool        `json:"merge_in_progress"`
+	Remotes         []string    `json:"remotes,omitempty"`
+	Head            string      `json:"head,omitempty"`
+	Branch          string      `json:"branch,omitempty"`
+	Upstream        string      `json:"upstream,omitempty"`
+	Ahead           uint32      `json:"ahead"`
+	Behind          uint32      `json:"behind"`
+	Changes         []GitChange `json:"changes,omitempty"`
 }
 
 type GitReposRequest struct {
@@ -1525,26 +1554,43 @@ type GitReposRequest struct {
 // GitRepoSummary 是工作区相关仓库（主仓库 + 一级子仓库）的单项概览；
 // primary 标记主仓库（工作区自身或其外层所在仓库，恒排第一）。
 type GitRepoSummary struct {
-	Root    string           `json:"root"`
-	Name    string           `json:"name,omitempty"`
-	Primary bool             `json:"primary"`
-	Summary GitSummaryResult `json:"summary"`
+	Submodule bool             `json:"submodule"`
+	Error     string           `json:"error,omitempty"`
+	Root      string           `json:"root"`
+	Name      string           `json:"name,omitempty"`
+	Primary   bool             `json:"primary"`
+	Summary   GitSummaryResult `json:"summary"`
 }
 
 type GitReposResult struct {
-	Repos []GitRepoSummary `json:"repos,omitempty"`
+	WorktreeVersion uint32           `json:"worktree_version"`
+	ScanLimited     bool             `json:"scan_limited"`
+	Repos           []GitRepoSummary `json:"repos,omitempty"`
 }
 
 type GitStageRequest struct {
-	WorkspaceRoot string   `json:"workspace_root,omitempty"`
-	Paths         []string `json:"paths,omitempty"`
-	All           bool     `json:"all"`
-	Unstage       bool     `json:"unstage"`
+	ExpectedStageSnapshot string   `json:"expected_stage_snapshot,omitempty"`
+	WorkspaceRoot         string   `json:"workspace_root,omitempty"`
+	Paths                 []string `json:"paths,omitempty"`
+	All                   bool     `json:"all"`
+	Unstage               bool     `json:"unstage"`
+}
+
+type GitStageResult struct {
+	Ok        bool              `json:"ok"`
+	Processed []string          `json:"processed"`
+	Skipped   []GitStageSkipped `json:"skipped"`
+}
+
+type GitStageSkipped struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
 }
 
 type GitCommitRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
-	Message       string `json:"message,omitempty"`
+	ExpectedSnapshot string `json:"expected_snapshot,omitempty"`
+	WorkspaceRoot    string `json:"workspace_root,omitempty"`
+	Message          string `json:"message,omitempty"`
 }
 
 type GitCommitResult struct {
@@ -1554,6 +1600,11 @@ type GitCommitResult struct {
 
 type GitPushRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
+}
+
+type GitSyncRequest struct {
+	WorkspaceRoot string `json:"workspace_root"`
+	Operation     string `json:"operation"`
 }
 
 // GitPushResult.Status 取值：pushed / merged_then_pushed / conflict /
@@ -1595,6 +1646,7 @@ type GitSuggestMessageRequest struct {
 }
 
 type GitSuggestMessageResult struct {
+	ModelName    string             `json:"model_name,omitempty"`
 	Message      string             `json:"message,omitempty"`
 	InputSha256  string             `json:"input_sha256,omitempty"`
 	Payer        string             `json:"payer,omitempty"`
@@ -1606,6 +1658,8 @@ type GitSuggestMessageResult struct {
 }
 
 type GitDiffRequest struct {
+	OriginalPath  string `json:"original_path,omitempty"`
+	Mode          string `json:"mode,omitempty"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 	Path          string `json:"path,omitempty"`
 }
@@ -1806,19 +1860,38 @@ type ApplyRollbackRequest struct {
 }
 
 type TaskSnapshot struct {
-	ID        string         `json:"id"`
-	Kind      string         `json:"kind,omitempty"`
-	Status    string         `json:"status"`
-	StartedAt time.Time      `json:"started_at"`
-	UpdatedAt time.Time      `json:"updated_at,omitempty"`
-	EndedAt   time.Time      `json:"ended_at,omitempty"`
-	Label     string         `json:"label,omitempty"`
-	Summary   string         `json:"summary,omitempty"`
-	CanKill   bool           `json:"can_kill"`
-	CanResume bool           `json:"can_resume,omitempty"`
-	CanClose  bool           `json:"can_close,omitempty"`
-	Workspace string         `json:"workspace,omitempty"`
-	Metadata  map[string]any `json:"metadata,omitempty"`
+	ID         string                        `json:"id"`
+	Kind       string                        `json:"kind,omitempty"`
+	Status     string                        `json:"status"`
+	StartedAt  time.Time                     `json:"started_at"`
+	UpdatedAt  time.Time                     `json:"updated_at,omitempty"`
+	EndedAt    time.Time                     `json:"ended_at,omitempty"`
+	Label      string                        `json:"label,omitempty"`
+	Summary    string                        `json:"summary,omitempty"`
+	CanKill    bool                          `json:"can_kill"`
+	CanResume  bool                          `json:"can_resume,omitempty"`
+	CanClose   bool                          `json:"can_close,omitempty"`
+	Workspace  string                        `json:"workspace,omitempty"`
+	Metadata   map[string]any                `json:"metadata,omitempty"`
+	Background *generated.BackgroundTaskInfo `json:"background,omitempty"`
+}
+
+func (t TaskSnapshot) BackgroundSummary() string {
+	if t.Summary != "" {
+		return t.Summary
+	}
+	if t.Background == nil {
+		return ""
+	}
+	if exit := t.Background.Exit; exit != nil {
+		switch exit.Kind {
+		case "code":
+			return fmt.Sprintf("Exit code %d", exit.Code)
+		case "signal":
+			return fmt.Sprintf("Exited on signal %d", exit.Signal)
+		}
+	}
+	return t.Background.Purpose
 }
 
 type TodoItem struct {
@@ -1838,21 +1911,23 @@ type Session struct {
 }
 
 type Turn struct {
-	ID        string    `json:"id"`
-	SessionID string    `json:"session_id"`
-	Status    string    `json:"status"`
-	StartedAt time.Time `json:"started_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        string      `json:"id"`
+	SessionID string      `json:"session_id"`
+	Status    string      `json:"status"`
+	StartedAt time.Time   `json:"started_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+	Result    *TurnResult `json:"result,omitempty"`
 }
 
 type Agent struct {
-	ID            string    `json:"id"`
-	ParentAgentID string    `json:"parent_agent_id,omitempty"`
-	RoleID        string    `json:"role_id"`
-	Task          string    `json:"task,omitempty"`
-	Status        string    `json:"status"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            string      `json:"id"`
+	ParentAgentID string      `json:"parent_agent_id,omitempty"`
+	RoleID        string      `json:"role_id"`
+	Task          string      `json:"task,omitempty"`
+	Status        string      `json:"status"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+	Result        *TurnResult `json:"result,omitempty"`
 }
 
 type AgentRunResult struct {
@@ -1870,9 +1945,10 @@ type AgentToolResult struct {
 }
 
 type AgentMailboxMessage struct {
-	FromAgentID string    `json:"from_agent_id,omitempty"`
-	Body        string    `json:"body"`
-	CreatedAt   time.Time `json:"created_at"`
+	FromAgentID string      `json:"from_agent_id,omitempty"`
+	Body        string      `json:"body"`
+	CreatedAt   time.Time   `json:"created_at"`
+	Result      *TurnResult `json:"result,omitempty"`
 }
 
 // NetworkRecord is a Dev Core HTTP diagnostic with protocol categories and counts.

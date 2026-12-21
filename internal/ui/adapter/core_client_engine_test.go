@@ -27,6 +27,7 @@ type fakeEngine struct {
 	modelContext     coreapi.ModelContextSnapshot
 	settings         coreapi.Settings
 	permissionSnap   coreapi.PermissionSnapshot
+	presetReceipt    *coreapi.PermissionSnapshot
 	modeSnap         coreapi.ModeSnapshot
 	usageSummary     coreapi.UsageSummary
 	costItems        []coreapi.CostItem
@@ -49,7 +50,7 @@ type fakeEngine struct {
 	gitSummary       coreapi.GitSummaryResult
 	gitLog           coreapi.GitLogResult
 	versions         []coreapi.VersionItem
-	rulesSnap        coreapi.RulesSnapshot
+	rulesSnap        coreapi.InstructionsSnapshot
 	diagnostics      coreapi.StartupDiagnosticsResult
 	browserStatus    coreapi.BrowserRuntimeStatus
 	browserTabs      []coreapi.BrowserTabInfo
@@ -208,12 +209,15 @@ func (s *fakeLSP) DiagnosticsSummary(context.Context) (coreapi.LSPDiagnosticsSum
 
 type fakeConfig struct{ e *fakeEngine }
 
-func (s *fakeConfig) GetRules(context.Context) (string, error) { return "", nil }
-func (s *fakeConfig) RulesSnapshot(context.Context) (coreapi.RulesSnapshot, error) {
+func (s *fakeConfig) InstructionsSnapshot(_ context.Context, _ coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
 	return s.e.rulesSnap, nil
 }
-func (s *fakeConfig) SaveRules(context.Context, coreapi.SaveRulesRequest) error { return nil }
-func (s *fakeConfig) ResetRules(context.Context) error                          { return nil }
+func (s *fakeConfig) SaveInstructions(_ context.Context, _ coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, nil
+}
+func (s *fakeConfig) InitInstructions(_ context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, nil
+}
 func (s *fakeConfig) GetSettings(context.Context) (coreapi.Settings, error) {
 	return s.e.settings, nil
 }
@@ -224,6 +228,29 @@ func (s *fakeConfig) SaveSettings(_ context.Context, in coreapi.Settings) error 
 
 type fakePermissions struct{ e *fakeEngine }
 
+func (s *fakePermissions) SnapshotForSession(ctx context.Context, _ coreapi.SessionRef) (coreapi.PermissionSnapshot, error) {
+	return s.Snapshot(ctx)
+}
+func (s *fakePermissions) SetSessionApproval(ctx context.Context, ref coreapi.SessionRef, mode string) error {
+	return s.SetApprovalMode(ctx, coreapi.SetModeRequest{Mode: mode})
+}
+func (s *fakePermissions) SetPreset(ctx context.Context, req coreapi.PermissionPresetRequest) (coreapi.PermissionSnapshot, error) {
+	if req.SessionID == "" {
+		panic("missing session in permission test")
+	}
+	if s.e.presetReceipt != nil {
+		return *s.e.presetReceipt, nil
+	}
+
+	s.e.permissionSnap.SandboxMode = req.Mode
+	s.e.permissionSnap.AccessMode = req.Mode
+	s.e.permissionSnap.AllowAll = req.Mode == "danger-full-access"
+	s.e.permissionSnap.ApprovalMode = "never"
+	if req.Mode == "workspace-write" {
+		s.e.permissionSnap.ApprovalMode = "on-request"
+	}
+	return s.e.permissionSnap, nil
+}
 func (s *fakePermissions) Snapshot(context.Context) (coreapi.PermissionSnapshot, error) {
 	return s.e.permissionSnap, nil
 }

@@ -11,7 +11,24 @@ import (
 	"sync"
 )
 
-const DefaultMaxFrameBytes = 16 * 1024 * 1024
+// DefaultMaxFrameBytes matches eos-core's stdio accept limit. sess_50 on
+// 2026-12-09 wrote 16.1–17.5MiB frames; the old 16MiB ceiling made Core exit
+// and the shell's next write failed with "write |1: broken pipe".
+const DefaultMaxFrameBytes = 64 * 1024 * 1024
+
+// FrameTooLargeError means the payload was refused locally. No byte was written
+// when this is returned from WriteFrame, so the peer process is still usable.
+type FrameTooLargeError struct {
+	Size  int
+	Limit int
+}
+
+func (e *FrameTooLargeError) Error() string {
+	if e == nil {
+		return "jsonrpc frame too large"
+	}
+	return fmt.Sprintf("jsonrpc frame too large: %d > %d", e.Size, e.Limit)
+}
 
 type Stream struct {
 	reader          *bufio.Reader
@@ -86,7 +103,7 @@ func (s *Stream) ReadFrame() ([]byte, error) {
 		limit = DefaultMaxFrameBytes
 	}
 	if contentLength > limit {
-		return nil, fmt.Errorf("jsonrpc frame too large: %d > %d", contentLength, limit)
+		return nil, &FrameTooLargeError{Size: contentLength, Limit: limit}
 	}
 	payload := make([]byte, contentLength)
 	if _, err := io.ReadFull(s.reader, payload); err != nil {
@@ -109,6 +126,13 @@ func (s *Stream) WriteFrame(payload []byte) error {
 	}
 	if len(payload) == 0 {
 		return errors.New("jsonrpc payload is empty")
+	}
+	limit := s.MaxMessageBytes
+	if limit <= 0 {
+		limit = DefaultMaxFrameBytes
+	}
+	if len(payload) > limit {
+		return &FrameTooLargeError{Size: len(payload), Limit: limit}
 	}
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()

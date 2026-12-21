@@ -29,8 +29,10 @@ const (
 	MethodSessionRename              = "session/rename"
 	MethodSessionSetMeta             = "session/set_meta"
 	MethodSessionMessagesLoad        = "session/messages/load"
+	MethodSessionMessagesProject     = "session/messages/project"
 	MethodSessionMessagesSave        = "session/messages/save"
 	MethodSessionSearch              = "session/search"
+	MethodSessionHistoryRead         = "session/history/read"
 	MethodMCPList                    = "mcp/list"
 	MethodMCPUpsert                  = "mcp/upsert"
 	MethodMCPImportJSON              = "mcp/import_json"
@@ -42,12 +44,18 @@ const (
 	MethodLSPInstall                 = "lsp/install"
 	MethodLSPDiagnostics             = "lsp/diagnostics"
 	MethodLSPDiagnosticsSummary      = "lsp/diagnostics/summary"
-	MethodConfigRulesGet             = "config/rules/get"
-	MethodConfigRulesSnapshot        = "config/rules/snapshot"
-	MethodConfigRulesSave            = "config/rules/save"
-	MethodConfigRulesReset           = "config/rules/reset"
+	MethodConfigInstructionsSnapshot = "config/instructions/snapshot"
+	MethodConfigInstructionsSave     = "config/instructions/save"
+	MethodConfigInstructionsInit     = "config/instructions/init"
 	MethodConfigSettingsGet          = "config/settings/get"
 	MethodConfigSettingsSave         = "config/settings/save"
+	MethodDesktopHostInvalidate      = "desktop/host/invalidate"
+	MethodModelInputBudget           = "model/input_budget"
+	MethodRuntimeStoragePluginsRoot  = "runtime/storage/plugins_root"
+	MethodRuntimeStorageSkillsRoot   = "runtime/storage/skills_root"
+	MethodRuntimeStorageStopWhenIdle = "runtime/storage/stop_when_idle"
+	MethodTurnSteer                  = "turn/steer"
+	MethodPermissionModeSet          = "permission/mode/set"
 	MethodPermissionSnapshot         = "permission/snapshot"
 	MethodPermissionPendingReview    = "permission/pending_review"
 	MethodPermissionClearReview      = "permission/clear_pending_review"
@@ -150,6 +158,7 @@ const (
 	MethodGitRepos                   = "git/repos"
 	MethodGitStage                   = "git/stage"
 	MethodGitCommit                  = "git/commit"
+	MethodGitSync                    = "git/sync"
 	MethodGitPush                    = "git/push"
 	MethodGitMergeAbort              = "git/merge_abort"
 	MethodGitSuggestMessage          = "git/suggest_message"
@@ -180,6 +189,7 @@ const (
 	MethodTurnStart                  = "turn/start"
 	MethodTurnInterrupt              = "turn/interrupt"
 	MethodTurnResume                 = "turn/resume"
+	MethodTurnContinue               = "turn/continue"
 	MethodToolCatalog                = "tool/catalog"
 	MethodToolExecute                = "tool/execute"
 	MethodToolTraces                 = "tool/traces"
@@ -244,7 +254,9 @@ func AllCoreMethods() []string {
 		MethodSessionSetMeta,
 		MethodSessionMessagesLoad,
 		MethodSessionMessagesSave,
+		MethodSessionMessagesProject,
 		MethodSessionSearch,
+		MethodSessionHistoryRead,
 		MethodMCPList,
 		MethodMCPUpsert,
 		MethodMCPImportJSON,
@@ -256,12 +268,18 @@ func AllCoreMethods() []string {
 		MethodLSPInstall,
 		MethodLSPDiagnostics,
 		MethodLSPDiagnosticsSummary,
-		MethodConfigRulesGet,
-		MethodConfigRulesSnapshot,
-		MethodConfigRulesSave,
-		MethodConfigRulesReset,
+		MethodConfigInstructionsSnapshot,
+		MethodConfigInstructionsSave,
+		MethodConfigInstructionsInit,
 		MethodConfigSettingsGet,
 		MethodConfigSettingsSave,
+		MethodDesktopHostInvalidate,
+		MethodModelInputBudget,
+		MethodRuntimeStoragePluginsRoot,
+		MethodRuntimeStorageSkillsRoot,
+		MethodRuntimeStorageStopWhenIdle,
+		MethodTurnSteer,
+		MethodPermissionModeSet,
 		MethodPermissionSnapshot,
 		MethodPermissionPendingReview,
 		MethodPermissionClearReview,
@@ -364,6 +382,7 @@ func AllCoreMethods() []string {
 		MethodGitRepos,
 		MethodGitStage,
 		MethodGitCommit,
+		MethodGitSync,
 		MethodGitPush,
 		MethodGitMergeAbort,
 		MethodGitSuggestMessage,
@@ -390,6 +409,7 @@ func AllCoreMethods() []string {
 		MethodTurnStart,
 		MethodTurnInterrupt,
 		MethodTurnResume,
+		MethodTurnContinue,
 		MethodToolCatalog,
 		MethodToolExecute,
 		MethodToolTraces,

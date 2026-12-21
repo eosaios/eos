@@ -700,8 +700,35 @@ func (g *StdioGateway) CoreLoadSessionMessagesRPC(ctx context.Context, workspace
 	return sessionMessagesFromCoreAPI(out), nil
 }
 
+// CoreReadSessionHistoryRPC reads a page by the opaque reference returned by session/search.
+func (g *StdioGateway) CoreReadSessionHistoryRPC(ctx context.Context, req coreapi.ReadSessionHistoryRequest) (coreapi.SessionHistoryPage, error) {
+	var page coreapi.SessionHistoryPage
+	if g == nil || g.client == nil {
+		return page, errors.New("stdio gateway is not started")
+	}
+	if err := g.client.Call(ctx, protocoljsonrpc.MethodSessionHistoryRead, req, &page); err != nil {
+		return coreapi.SessionHistoryPage{}, err
+	}
+	return page, nil
+}
+
 func (g *StdioGateway) LoadWorkspaceSessionMessages(workspaceRoot string, sessionID string) ([]SessionMessage, error) {
 	return g.CoreLoadSessionMessagesRPC(rpcCtx(), workspaceRoot, sessionID)
+}
+
+// CoreProjectSessionMessagesRPC never falls back to replacing the entire transcript.
+func (g *StdioGateway) CoreProjectSessionMessagesRPC(ctx context.Context, workspace, sessionID, turnID string, messages []SessionMessage) error {
+	params := coreapi.ProjectSessionMessagesRequest{
+		SessionID: sessionID, TurnID: turnID, WorkspaceRoot: workspace, Messages: coreAPISessionMessages(messages),
+	}
+	var out coreapi.Session
+	err := g.client.Call(ctx, protocoljsonrpc.MethodSessionMessagesProject, params, &out)
+	var rpcErr *protocoljsonrpc.RPCError
+	if errors.As(err, &rpcErr) && rpcErr.Code == protocoljsonrpc.CodeMethodNotFound {
+		// Older Core commits its own history. The bridge still renders the projection live.
+		return nil
+	}
+	return err
 }
 
 func (g *StdioGateway) CoreSaveSessionMessagesRPC(ctx context.Context, workspaceRoot string, sessionID string, messages []SessionMessage) (SessionMeta, error) {
@@ -1332,35 +1359,19 @@ func (g *StdioGateway) CoreApprovalListRPC(ctx context.Context, req coreapi.Pend
 	return out, nil
 }
 
-func (g *StdioGateway) CoreRespondApprovalRPC(ctx context.Context, approvalID string, decision coreapi.ApprovalDecision) error {
-	params := coreapi.ApprovalResponse{
-		ApprovalID: strings.TrimSpace(approvalID),
-		Decision:   decision,
-	}
-	var out struct {
-		OK bool `json:"ok"`
-	}
-	if err := g.client.Call(ctx, protocoljsonrpc.MethodApprovalRespond, params, &out); err != nil {
-		return err
-	}
-	return nil
+func (g *StdioGateway) CoreRespondApprovalRPC(ctx context.Context, id string, decision coreapi.ApprovalDecision) error {
+	return g.CoreRespondApprovalWithReasonRPC(ctx, id, decision, "")
 }
-
-// CoreRespondApprovalWithReasonRPC sends an approval/respond with a reason
-// string. Used by request_user_input resolution: decision=accept,
-// reason=JSON(RequestUserInputResponse) so the core can feed the answers back
-// to the model as a tool output.
-func (g *StdioGateway) CoreRespondApprovalWithReasonRPC(ctx context.Context, approvalID string, decision coreapi.ApprovalDecision, reason string) error {
-	params := coreapi.ApprovalResponse{
-		ApprovalID: strings.TrimSpace(approvalID),
-		Decision:   decision,
-		Reason:     reason,
+func (g *StdioGateway) CoreRespondApprovalWithReasonRPC(ctx context.Context, id string, decision coreapi.ApprovalDecision, reason string) error {
+	req := coreapi.ApprovalResponse{ApprovalID: strings.TrimSpace(id), Decision: decision, Reason: reason}
+	var receipt struct {
+		Accepted bool `json:"accepted"`
 	}
-	var out struct {
-		OK bool `json:"ok"`
-	}
-	if err := g.client.Call(ctx, protocoljsonrpc.MethodApprovalRespond, params, &out); err != nil {
+	if err := g.client.Call(ctx, protocoljsonrpc.MethodApprovalRespond, req, &receipt); err != nil {
 		return err
+	}
+	if !receipt.Accepted {
+		return errors.New("Core did not accept the response")
 	}
 	return nil
 }
@@ -1394,6 +1405,16 @@ func (g *StdioGateway) CorePermissionSnapshotRPC(ctx context.Context) (Permissio
 	return permissionSnapshotFromCoreAPI(out), nil
 }
 
+func (g *StdioGateway) CorePermissionSessionSnapshotRPC(ctx context.Context, sessionID string) (PermissionSnapshot, error) {
+	var out coreapi.PermissionSnapshot
+	err := g.client.Call(ctx, protocoljsonrpc.MethodPermissionSnapshot, coreapi.SessionRef{SessionID: sessionID}, &out)
+	return permissionSnapshotFromCoreAPI(out), err
+}
+func (g *StdioGateway) CoreSetPermissionPresetRPC(ctx context.Context, req coreapi.PermissionPresetRequest) (PermissionSnapshot, error) {
+	var out coreapi.PermissionSnapshot
+	err := g.client.Call(ctx, protocoljsonrpc.MethodPermissionModeSet, req, &out)
+	return permissionSnapshotFromCoreAPI(out), err
+}
 func (g *StdioGateway) PermissionSnapshot() PermissionSnapshot {
 	if snapshot, err := g.CorePermissionSnapshotRPC(rpcCtx()); err == nil {
 		return snapshot
@@ -1430,29 +1451,25 @@ func (g *StdioGateway) CoreGitSummaryRPC(ctx context.Context, workspaceRoot stri
 // CoreGitReposRPC 枚举工作区相关仓库（主仓库 + 一级子仓库）及各自概览。
 func (g *StdioGateway) CoreGitReposRPC(ctx context.Context, workspaceRoot string) (coreapi.GitReposResult, error) {
 	var out coreapi.GitReposResult
-	req := coreapi.GitReposRequest{WorkspaceRoot: strings.TrimSpace(workspaceRoot)}
+	req := coreapi.GitReposRequest{WorkspaceRoot: workspaceRoot}
 	if err := g.client.Call(ctx, protocoljsonrpc.MethodGitRepos, req, &out); err != nil {
 		return coreapi.GitReposResult{}, err
 	}
 	return out, nil
 }
 
-// CoreGitStageRPC 暂存/取消暂存（all=true 处理全部，否则按 paths）。
-func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, workspaceRoot string, paths []string, all, unstage bool) error {
-	req := coreapi.GitStageRequest{
-		WorkspaceRoot: strings.TrimSpace(workspaceRoot),
-		Paths:         paths,
-		All:           all,
-		Unstage:       unstage,
-	}
-	return g.client.Call(ctx, protocoljsonrpc.MethodGitStage, req, nil)
+// CoreGitStageRPC 暂存/取消暂存并返回内核逐项结果。
+func (g *StdioGateway) CoreGitStageRPC(ctx context.Context, req coreapi.GitStageRequest) (coreapi.GitStageResult, error) {
+	var out coreapi.GitStageResult
+	err := g.client.Call(ctx, protocoljsonrpc.MethodGitStage, req, &out)
+	return out, err
 }
 
 // CoreGitCommitRPC 以给定 message 提交暂存区（message 由 AI 生成 + 用户可编辑）。
 func (g *StdioGateway) CoreGitCommitRPC(ctx context.Context, workspaceRoot, message string) (coreapi.GitCommitResult, error) {
 	var out coreapi.GitCommitResult
 	req := coreapi.GitCommitRequest{
-		WorkspaceRoot: strings.TrimSpace(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
 		Message:       message,
 	}
 	if err := g.client.Call(ctx, protocoljsonrpc.MethodGitCommit, req, &out); err != nil {
@@ -1732,6 +1749,15 @@ func (g *StdioGateway) coreStartTurnStreamRPC(ctx context.Context, req coreapi.S
 // 事件订阅过滤；内核不追加用户消息，按已提交历史续跑失败 turn（resume
 // 语义）。
 func (g *StdioGateway) CoreResumeTurnStreamRPC(ctx context.Context, sessionID, turnID string) (<-chan Event, coreapi.Turn, error) {
+	return g.recoverTurnStreamRPC(ctx, sessionID, turnID, protocoljsonrpc.MethodTurnResume)
+}
+
+// CoreContinueTurnStreamRPC starts a new execution on the selected route using committed progress.
+func (g *StdioGateway) CoreContinueTurnStreamRPC(ctx context.Context, sessionID, turnID string) (<-chan Event, coreapi.Turn, error) {
+	return g.recoverTurnStreamRPC(ctx, sessionID, turnID, protocoljsonrpc.MethodTurnContinue)
+}
+
+func (g *StdioGateway) recoverTurnStreamRPC(ctx context.Context, sessionID, turnID, method string) (<-chan Event, coreapi.Turn, error) {
 	if g == nil || g.client == nil {
 		return nil, coreapi.Turn{}, errors.New("stdio gateway is not started")
 	}
@@ -1746,12 +1772,12 @@ func (g *StdioGateway) CoreResumeTurnStreamRPC(ctx context.Context, sessionID, t
 	ref := coreapi.TurnRef{SessionID: sessionID, TurnID: turnID}
 	return g.coreTurnStreamRPC(ctx, sessionID, turnID, func(callCtx context.Context) (coreapi.Turn, error) {
 		var turn coreapi.Turn
-		err := g.client.Call(callCtx, protocoljsonrpc.MethodTurnResume, ref, &turn)
+		err := g.client.Call(callCtx, method, ref, &turn)
 		return turn, err
 	})
 }
 
-// coreTurnStreamRPC 是 turn/start 与 turn/resume 共用的事件流包装：先按
+// coreTurnStreamRPC 是新轮次、原请求恢复与任务继续共用的事件流包装：先按
 // (session_id, turn_id) 订阅内核事件，再执行 start 发起 RPC，泵送事件直到
 // 终态。start 返回错误或非 running 终态时合成兜底事件，保证壳层总能收到收尾
 // 事件（原 coreStartTurnStreamRPC 语义，逐行保留）。

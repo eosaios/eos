@@ -46,7 +46,9 @@ const (
 	MethodSessionSetMeta                = "session/set_meta"
 	MethodSessionMessagesLoad           = "session/messages/load"
 	MethodSessionMessagesSave           = "session/messages/save"
+	MethodSessionMessagesProject        = "session/messages/project"
 	MethodSessionSearch                 = "session/search"
+	MethodSessionHistoryRead            = "session/history/read"
 	MethodMCPList                       = "mcp/list"
 	MethodMCPUpsert                     = "mcp/upsert"
 	MethodMCPImportJSON                 = "mcp/import_json"
@@ -58,12 +60,12 @@ const (
 	MethodLSPInstall                    = "lsp/install"
 	MethodLSPDiagnostics                = "lsp/diagnostics"
 	MethodLSPDiagnosticsSummary         = "lsp/diagnostics/summary"
-	MethodConfigRulesGet                = "config/rules/get"
-	MethodConfigRulesSnapshot           = "config/rules/snapshot"
-	MethodConfigRulesSave               = "config/rules/save"
-	MethodConfigRulesReset              = "config/rules/reset"
+	MethodConfigInstructionsSnapshot    = "config/instructions/snapshot"
+	MethodConfigInstructionsSave        = "config/instructions/save"
+	MethodConfigInstructionsInit        = "config/instructions/init"
 	MethodConfigSettingsGet             = "config/settings/get"
 	MethodConfigSettingsSave            = "config/settings/save"
+	MethodPermissionModeSet             = "permission/mode/set"
 	MethodPermissionSnapshot            = "permission/snapshot"
 	MethodPermissionPendingReview       = "permission/pending_review"
 	MethodPermissionClearPendingReview  = "permission/clear_pending_review"
@@ -72,6 +74,9 @@ const (
 	MethodPermissionEnterFullAccess     = "permission/enter_full_access"
 	MethodExtensionsSkillsList          = "extensions/skills/list"
 	MethodExtensionsSkillsReload        = "extensions/skills/reload"
+	MethodRuntimeStorageSkillsRoot      = "runtime/storage/skills_root"
+	MethodRuntimeStoragePluginsRoot     = "runtime/storage/plugins_root"
+	MethodRuntimeStorageStopWhenIdle    = "runtime/storage/stop_when_idle"
 	MethodExtensionsSkillSetEnabled     = "extensions/skill/set_enabled"
 	MethodExtensionsSkillInvoke         = "extensions/skill/invoke"
 	MethodExtensionsPluginsList         = "extensions/plugins/list"
@@ -106,6 +111,7 @@ const (
 	MethodDesktopHostStatus             = "desktop/host/status"
 	MethodDesktopHostRegister           = "desktop/host/register"
 	MethodDesktopHostUnregister         = "desktop/host/unregister"
+	MethodDesktopHostInvalidate         = "desktop/host/invalidate"
 	MethodDesktopHostRespond            = "desktop/host/respond"
 	MethodContextPreview                = "context/preview"
 	MethodContextStats                  = "context/stats"
@@ -155,6 +161,7 @@ const (
 	MethodModelSyncEnv                  = "model/sync_env"
 	MethodModelReload                   = "model/reload"
 	MethodModelContext                  = "model/context"
+	MethodModelInputBudget              = "model/input_budget"
 	MethodModelWorkspaceSet             = "model/workspace/set"
 	MethodModelWorkspaceClear           = "model/workspace/clear"
 	MethodModelSessionSet               = "model/session/set"
@@ -173,6 +180,7 @@ const (
 	MethodGitRepos                      = "git/repos"
 	MethodGitStage                      = "git/stage"
 	MethodGitCommit                     = "git/commit"
+	MethodGitSync                       = "git/sync"
 	MethodGitPush                       = "git/push"
 	MethodGitMergeAbort                 = "git/merge_abort"
 	MethodGitSuggestMessage             = "git/suggest_message"
@@ -197,8 +205,10 @@ const (
 	MethodEventSubscribe                = "event/subscribe"
 	MethodEventUnsubscribe              = "event/unsubscribe"
 	MethodTurnStart                     = "turn/start"
+	MethodTurnSteer                     = "turn/steer"
 	MethodTurnInterrupt                 = "turn/interrupt"
 	MethodTurnResume                    = "turn/resume"
+	MethodTurnContinue                  = "turn/continue"
 	MethodToolCatalog                   = "tool/catalog"
 	MethodToolExecute                   = "tool/execute"
 	MethodToolTraces                    = "tool/traces"
@@ -262,7 +272,9 @@ func CoreMethods() []string {
 		MethodSessionSetMeta,
 		MethodSessionMessagesLoad,
 		MethodSessionMessagesSave,
+		MethodSessionMessagesProject,
 		MethodSessionSearch,
+		MethodSessionHistoryRead,
 		MethodMCPList,
 		MethodMCPUpsert,
 		MethodMCPImportJSON,
@@ -274,12 +286,12 @@ func CoreMethods() []string {
 		MethodLSPInstall,
 		MethodLSPDiagnostics,
 		MethodLSPDiagnosticsSummary,
-		MethodConfigRulesGet,
-		MethodConfigRulesSnapshot,
-		MethodConfigRulesSave,
-		MethodConfigRulesReset,
+		MethodConfigInstructionsSnapshot,
+		MethodConfigInstructionsSave,
+		MethodConfigInstructionsInit,
 		MethodConfigSettingsGet,
 		MethodConfigSettingsSave,
+		MethodPermissionModeSet,
 		MethodPermissionSnapshot,
 		MethodPermissionPendingReview,
 		MethodPermissionClearPendingReview,
@@ -288,6 +300,9 @@ func CoreMethods() []string {
 		MethodPermissionEnterFullAccess,
 		MethodExtensionsSkillsList,
 		MethodExtensionsSkillsReload,
+		MethodRuntimeStorageSkillsRoot,
+		MethodRuntimeStoragePluginsRoot,
+		MethodRuntimeStorageStopWhenIdle,
 		MethodExtensionsSkillSetEnabled,
 		MethodExtensionsSkillInvoke,
 		MethodExtensionsPluginsList,
@@ -322,6 +337,7 @@ func CoreMethods() []string {
 		MethodDesktopHostStatus,
 		MethodDesktopHostRegister,
 		MethodDesktopHostUnregister,
+		MethodDesktopHostInvalidate,
 		MethodDesktopHostRespond,
 		MethodContextPreview,
 		MethodContextStats,
@@ -371,6 +387,7 @@ func CoreMethods() []string {
 		MethodModelSyncEnv,
 		MethodModelReload,
 		MethodModelContext,
+		MethodModelInputBudget,
 		MethodModelWorkspaceSet,
 		MethodModelWorkspaceClear,
 		MethodModelSessionSet,
@@ -389,6 +406,7 @@ func CoreMethods() []string {
 		MethodGitRepos,
 		MethodGitStage,
 		MethodGitCommit,
+		MethodGitSync,
 		MethodGitPush,
 		MethodGitMergeAbort,
 		MethodGitSuggestMessage,
@@ -413,8 +431,10 @@ func CoreMethods() []string {
 		MethodEventSubscribe,
 		MethodEventUnsubscribe,
 		MethodTurnStart,
+		MethodTurnSteer,
 		MethodTurnInterrupt,
 		MethodTurnResume,
+		MethodTurnContinue,
 		MethodToolCatalog,
 		MethodToolExecute,
 		MethodToolTraces,
@@ -457,10 +477,9 @@ func MethodGroups() map[string][]string {
 			MethodCapturesDelete,
 		},
 		"config": {
-			MethodConfigRulesGet,
-			MethodConfigRulesSnapshot,
-			MethodConfigRulesSave,
-			MethodConfigRulesReset,
+			MethodConfigInstructionsSnapshot,
+			MethodConfigInstructionsSave,
+			MethodConfigInstructionsInit,
 			MethodConfigSettingsGet,
 			MethodConfigSettingsSave,
 			MethodConfigReload,
@@ -478,6 +497,7 @@ func MethodGroups() map[string][]string {
 			MethodDesktopHostStatus,
 			MethodDesktopHostRegister,
 			MethodDesktopHostUnregister,
+			MethodDesktopHostInvalidate,
 			MethodDesktopHostRespond,
 		},
 		"diagnostics": {
@@ -550,6 +570,7 @@ func MethodGroups() map[string][]string {
 			MethodGitRepos,
 			MethodGitStage,
 			MethodGitCommit,
+			MethodGitSync,
 			MethodGitPush,
 			MethodGitMergeAbort,
 			MethodGitSuggestMessage,
@@ -602,6 +623,7 @@ func MethodGroups() map[string][]string {
 			MethodModelSyncEnv,
 			MethodModelReload,
 			MethodModelContext,
+			MethodModelInputBudget,
 			MethodModelWorkspaceSet,
 			MethodModelWorkspaceClear,
 			MethodModelSessionSet,
@@ -613,6 +635,7 @@ func MethodGroups() map[string][]string {
 			MethodNetworkClear,
 		},
 		"permission": {
+			MethodPermissionModeSet,
 			MethodPermissionSnapshot,
 			MethodPermissionPendingReview,
 			MethodPermissionClearPendingReview,
@@ -632,6 +655,9 @@ func MethodGroups() map[string][]string {
 			MethodRoleResolve,
 		},
 		"runtime": {
+			MethodRuntimeStorageSkillsRoot,
+			MethodRuntimeStoragePluginsRoot,
+			MethodRuntimeStorageStopWhenIdle,
 			MethodRuntimeModesGet,
 			MethodRuntimeExecutionModeSet,
 			MethodRuntimeSandboxModeSet,
@@ -654,7 +680,9 @@ func MethodGroups() map[string][]string {
 			MethodSessionSetMeta,
 			MethodSessionMessagesLoad,
 			MethodSessionMessagesSave,
+			MethodSessionMessagesProject,
 			MethodSessionSearch,
+			MethodSessionHistoryRead,
 		},
 		"state": {
 			MethodStateSnapshot,
@@ -678,8 +706,10 @@ func MethodGroups() map[string][]string {
 		},
 		"turn": {
 			MethodTurnStart,
+			MethodTurnSteer,
 			MethodTurnInterrupt,
 			MethodTurnResume,
+			MethodTurnContinue,
 		},
 		"usage": {
 			MethodUsageSummary,

@@ -164,14 +164,17 @@ func (compileTimeLSP) DiagnosticsSummary(context.Context) (LSPDiagnosticsSummary
 
 type compileTimeConfig struct{}
 
-func (compileTimeConfig) GetRules(context.Context) (string, error) { return "", nil }
-func (compileTimeConfig) RulesSnapshot(context.Context) (RulesSnapshot, error) {
-	return RulesSnapshot{}, nil
+func (compileTimeConfig) InstructionsSnapshot(_ context.Context, _ InstructionsRequest) (InstructionsSnapshot, error) {
+	return InstructionsSnapshot{}, nil
 }
-func (compileTimeConfig) SaveRules(context.Context, SaveRulesRequest) error { return nil }
-func (compileTimeConfig) ResetRules(context.Context) error                  { return nil }
-func (compileTimeConfig) GetSettings(context.Context) (Settings, error)     { return Settings{}, nil }
-func (compileTimeConfig) SaveSettings(context.Context, Settings) error      { return nil }
+func (compileTimeConfig) SaveInstructions(_ context.Context, _ SaveInstructionsRequest) (InstructionDocument, error) {
+	return InstructionDocument{}, nil
+}
+func (compileTimeConfig) InitInstructions(_ context.Context, req InstructionsRequest) (InstructionDocument, error) {
+	return InstructionDocument{}, nil
+}
+func (compileTimeConfig) GetSettings(context.Context) (Settings, error) { return Settings{}, nil }
+func (compileTimeConfig) SaveSettings(context.Context, Settings) error  { return nil }
 
 type compileTimePermissions struct{}
 

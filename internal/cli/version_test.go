@@ -15,28 +15,37 @@ import (
 	"github.com/eosaios/eos/internal/version"
 )
 
+const (
+	copyrightEN = "© 2026 EOS AI OS. All rights reserved. · https://eosaios.com"
+	copyrightZH = "© 2026 EOS AI OS. 保留所有权利。 · https://eosaios.com"
+)
+
 // TestPrintVersionOutput 验证版本输出包含 AppVersion 与运行平台。
 func TestPrintVersionOutput(t *testing.T) {
-	rOut, wOut, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("os.Pipe: %v", err)
-	}
-	origStdout := os.Stdout
-	os.Stdout = wOut
-	t.Cleanup(func() { os.Stdout = origStdout })
+	t.Setenv("EOS_LANG", "en")
 
-	printVersion()
-	_ = wOut.Close()
-
-	output, _ := io.ReadAll(rOut)
-	if !strings.Contains(string(output), version.AppVersion) {
+	output := captureStdout(t, printVersion)
+	if !strings.Contains(output, version.AppVersion) {
 		t.Fatalf("version output missing AppVersion %q: %s", version.AppVersion, output)
 	}
-	if !strings.Contains(string(output), runtime.GOOS) {
+	if !strings.Contains(output, runtime.GOOS) {
 		t.Fatalf("version output missing GOOS %q: %s", runtime.GOOS, output)
 	}
-	if !strings.Contains(string(output), "© 2026 EOSAIOS · https://eosaios.com") {
+	if !strings.Contains(output, copyrightEN) {
 		t.Fatalf("version output missing copyright/website line: %s", output)
+	}
+}
+
+// TestPrintVersionCopyrightFollowsLanguage 验证版权行跟随根命令的界面语言：
+// 中文环境（含未设置 EOS_LANG 的默认）显示「保留所有权利。」，英文环境显示英文句。
+func TestPrintVersionCopyrightFollowsLanguage(t *testing.T) {
+	for lang, want := range map[string]string{"": copyrightZH, "zh": copyrightZH, "en": copyrightEN} {
+		t.Run("EOS_LANG="+lang, func(t *testing.T) {
+			t.Setenv("EOS_LANG", lang)
+			if output := captureStdout(t, printVersion); !strings.Contains(output, want) {
+				t.Fatalf("version output missing %q: %s", want, output)
+			}
+		})
 	}
 }
 

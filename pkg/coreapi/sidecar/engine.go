@@ -1159,30 +1159,22 @@ type remoteConfigService struct {
 	engine *RemoteEngine
 }
 
-func (s remoteConfigService) GetRules(ctx context.Context) (string, error) {
-	var out string
-	if err := s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesGet, nil, &out); err != nil {
-		return "", err
-	}
-	return out, nil
+func (s remoteConfigService) InstructionsSnapshot(ctx context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
+	var out coreapi.InstructionsSnapshot
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsSnapshot, req, &out)
+	return out, err
 }
 
-func (s remoteConfigService) RulesSnapshot(ctx context.Context) (coreapi.RulesSnapshot, error) {
-	var out coreapi.RulesSnapshot
-	if err := s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesSnapshot, nil, &out); err != nil {
-		return coreapi.RulesSnapshot{}, err
-	}
-	return out, nil
+func (s remoteConfigService) SaveInstructions(ctx context.Context, req coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	var out coreapi.InstructionDocument
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsSave, req, &out)
+	return out, err
 }
 
-func (s remoteConfigService) SaveRules(ctx context.Context, req coreapi.SaveRulesRequest) error {
-	var out map[string]any
-	return s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesSave, req, &out)
-}
-
-func (s remoteConfigService) ResetRules(ctx context.Context) error {
-	var out map[string]any
-	return s.engine.call(ctx, protocoljsonrpc.MethodConfigRulesReset, nil, &out)
+func (s remoteConfigService) InitInstructions(ctx context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	var out coreapi.InstructionDocument
+	err := s.engine.call(ctx, protocoljsonrpc.MethodConfigInstructionsInit, req, &out)
+	return out, err
 }
 
 func (s remoteConfigService) GetSettings(ctx context.Context) (coreapi.Settings, error) {
@@ -1210,6 +1202,20 @@ func (s remotePermissionService) Snapshot(ctx context.Context) (coreapi.Permissi
 	return out, nil
 }
 
+func (s remotePermissionService) SetPreset(ctx context.Context, request coreapi.PermissionPresetRequest) (coreapi.PermissionSnapshot, error) {
+	var out coreapi.PermissionSnapshot
+	err := s.engine.call(ctx, protocoljsonrpc.MethodPermissionModeSet, request, &out)
+	return out, err
+}
+func (s remotePermissionService) SnapshotForSession(ctx context.Context, ref coreapi.SessionRef) (coreapi.PermissionSnapshot, error) {
+	var out coreapi.PermissionSnapshot
+	err := s.engine.call(ctx, protocoljsonrpc.MethodPermissionSnapshot, ref, &out)
+	return out, err
+}
+
+func (s remotePermissionService) SetSessionApproval(ctx context.Context, ref coreapi.SessionRef, mode string) error {
+	return s.engine.call(ctx, protocoljsonrpc.MethodPermissionApprovalModeSet, map[string]string{"session_id": ref.SessionID, "mode": mode}, nil)
+}
 func (s remotePermissionService) PendingReview(ctx context.Context) (coreapi.PendingReview, error) {
 	var out coreapi.PendingReview
 	if err := s.engine.call(ctx, protocoljsonrpc.MethodPermissionPendingReview, nil, &out); err != nil {

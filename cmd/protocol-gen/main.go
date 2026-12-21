@@ -76,6 +76,9 @@ func fieldNameToGo(name string) string {
 }
 
 func parseGoType(goType string, forceOmitempty bool) (string, bool) {
+	if inner, ok := strings.CutPrefix(goType, "optional:"); ok {
+		return "*" + inner, true
+	}
 	if strings.HasPrefix(goType, "[") && strings.HasSuffix(goType, "]") {
 		inner := goType[1 : len(goType)-1]
 		return "[]" + inner, forceOmitempty

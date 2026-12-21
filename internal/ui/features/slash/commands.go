@@ -35,7 +35,7 @@ type GroupedCommands struct {
 
 var Commands = []Command{
 	{Name: "/help", Group: GroupGeneral, DescriptionZH: "查看命令帮助与快捷键", DescriptionEN: "Show command help and shortcuts"},
-	{Name: "/init", Group: GroupGeneral, DescriptionZH: "生成仓库级 EOS.md 指南文件", DescriptionEN: "Generate a repository EOS.md guide"},
+	{Name: "/init", Group: GroupGeneral, DescriptionZH: "生成仓库级 AGENTS.md 指南文件", DescriptionEN: "Generate a repository AGENTS.md guide"},
 	{Name: "/init-verifiers", Group: GroupProject, DescriptionZH: "自动检测项目类型并建议验证工具", DescriptionEN: "Detect project type and suggest verifier tools"},
 	{Name: "/clear", Group: GroupGeneral, DescriptionZH: "清空当前会话内容区域", DescriptionEN: "Clear the current conversation view"},
 	{Name: "/exit", Group: GroupGeneral, DescriptionZH: "退出应用", DescriptionEN: "Exit the application"},
@@ -72,7 +72,7 @@ var Commands = []Command{
 	{Name: "/config", Aliases: []string{"/settings"}, Group: GroupConfig, DescriptionZH: "打开配置面板", DescriptionEN: "Open the settings panel"},
 	{Name: "/mcp", Group: GroupConfig, DescriptionZH: "打开 MCP 面板", DescriptionEN: "Open the MCP panel"},
 	{Name: "/lsp", Group: GroupConfig, DescriptionZH: "打开 LSP 状态面板", DescriptionEN: "Open the LSP status panel"},
-	{Name: "/rules", Group: GroupConfig, DescriptionZH: "打开规则面板", DescriptionEN: "Open the rules panel"},
+	{Name: "/instructions", Group: GroupConfig, DescriptionZH: "打开指令面板", DescriptionEN: "Open the instructions panel"},
 	{Name: "/skills", Group: GroupConfig, Usage: "/skills [reload]", DescriptionZH: "列出或重载可用 skills", DescriptionEN: "List or reload available skills"},
 	{Name: "/plugin", Group: GroupConfig, DescriptionZH: "列出已注册插件", DescriptionEN: "List registered plugins"},
 	{Name: "/reload-plugins", Group: GroupConfig, DescriptionZH: "重载插件扩展与目录发现", DescriptionEN: "Reload plugin extensions and discovery", Hidden: true},

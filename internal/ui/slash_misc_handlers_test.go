@@ -60,10 +60,10 @@ func TestHandleHiddenLegalSlash(t *testing.T) {
 	app.handleHiddenLegalSlash()
 }
 
-func TestInitEOSMDAndTryInvokeSkill(t *testing.T) {
+func TestInitInstructionsAndTryInvokeSkill(t *testing.T) {
 	setTestHome(t)
 	app := newTestAppModel(t)
-	app.initEOSMD()
+	app.initInstructions()
 	if app.tryInvokeSkillSlash("nope", nil) {
 		t.Fatal("missing skill")
 	}

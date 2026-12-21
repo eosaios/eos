@@ -31,6 +31,8 @@ type ResolveOptions struct {
 	RequiredFeatures    []string
 	PublicKeyPath       string
 	AllowDevPlaceholder bool
+	// ExplicitPaths disables ambient path and embedded artifact discovery.
+	ExplicitPaths bool
 }
 
 type ResolvedBinary struct {
@@ -76,7 +78,7 @@ func enforceReleaseGate(opts ResolveOptions) (ResolveOptions, error) {
 	if opts.AllowDevPlaceholder {
 		opts.AllowDevPlaceholder = false
 	}
-	if firstNonEmpty(opts.PublicKeyPath, os.Getenv(EnvSignaturePublicKey)) == "" {
+	if firstNonEmpty(opts.PublicKeyPath, opts.environment(EnvSignaturePublicKey)) == "" {
 		return opts, fmt.Errorf(
 			"%s is set but no production public key is configured; set %s to a PEM file path or pass ResolveOptions.PublicKeyPath",
 			EnvReleaseArtifactCheck, EnvSignaturePublicKey,
@@ -85,11 +87,18 @@ func enforceReleaseGate(opts ResolveOptions) (ResolveOptions, error) {
 	return opts, nil
 }
 
+func (opts ResolveOptions) environment(key string) string {
+	if opts.ExplicitPaths {
+		return ""
+	}
+	return os.Getenv(key)
+}
+
 func ResolveBinary(opts ResolveOptions) (ResolvedBinary, error) {
 	goos := firstNonEmpty(opts.GOOS, runtime.GOOS)
 	goarch := firstNonEmpty(opts.GOARCH, runtime.GOARCH)
 	target := TargetTriple(goos, goarch)
-	if path := firstNonEmpty(opts.BinaryPath, os.Getenv(EnvCorePath)); strings.TrimSpace(path) != "" {
+	if path := firstNonEmpty(opts.BinaryPath, opts.environment(EnvCorePath)); strings.TrimSpace(path) != "" {
 		resolved, err := requireFile(path)
 		if err != nil {
 			return ResolvedBinary{}, err
@@ -97,19 +106,21 @@ func ResolveBinary(opts ResolveOptions) (ResolvedBinary, error) {
 		return ResolvedBinary{Path: resolved, Target: target, Source: EnvCorePath}, nil
 	}
 
-	if path := firstNonEmpty(opts.ManifestPath, os.Getenv(EnvCoreManifest)); strings.TrimSpace(path) != "" {
+	if path := firstNonEmpty(opts.ManifestPath, opts.environment(EnvCoreManifest)); strings.TrimSpace(path) != "" {
 		return resolveManifest(path, opts, EnvCoreManifest, TargetTriples(goos, goarch))
 	}
 
 	var roots []string
-	if root := firstNonEmpty(opts.RootDir, os.Getenv(EnvCoreBinDir)); strings.TrimSpace(root) != "" {
+	if root := firstNonEmpty(opts.RootDir, opts.environment(EnvCoreBinDir)); strings.TrimSpace(root) != "" {
 		roots = append(roots, root)
 	}
-	defaults, err := defaultSearchRoots()
-	if err != nil {
-		return ResolvedBinary{}, err
+	if !opts.ExplicitPaths {
+		defaults, err := defaultSearchRoots()
+		if err != nil {
+			return ResolvedBinary{}, err
+		}
+		roots = append(roots, defaults...)
 	}
-	roots = append(roots, defaults...)
 	for _, root := range roots {
 		if strings.TrimSpace(root) == "" {
 			continue
@@ -124,8 +135,10 @@ func ResolveBinary(opts ResolveOptions) (ResolvedBinary, error) {
 	}
 	// go install 分发通道：exe 旁与源码树均无内核时，释放内嵌内核到用户
 	// 缓存目录（见 embedded.go）。释放失败（无内嵌/校验不过）落到统一错误。
-	if manifestPath, err := materializeEmbedded(goos, goarch); err == nil {
-		return resolveManifest(manifestPath, opts, "embedded", TargetTriples(goos, goarch))
+	if !opts.ExplicitPaths {
+		if manifestPath, err := materializeEmbedded(goos, goarch); err == nil {
+			return resolveManifest(manifestPath, opts, "embedded", TargetTriples(goos, goarch))
+		}
 	}
 	return ResolvedBinary{}, fmt.Errorf("%w: target %s", ErrCoreBinaryNotFound, target)
 }
@@ -153,7 +166,7 @@ func resolveManifest(path string, opts ResolveOptions, source string, targets []
 	if ReleaseArtifactCheck() && IsPlaceholderSignature(manifest.Signature) {
 		return ResolvedBinary{}, ErrSignaturePlaceholder
 	}
-	publicKey, err := resolvePublicKey(opts.PublicKeyPath)
+	publicKey, err := resolvePublicKey(firstNonEmpty(opts.PublicKeyPath, opts.environment(EnvSignaturePublicKey)))
 	if err != nil {
 		return ResolvedBinary{}, err
 	}
@@ -193,7 +206,6 @@ func resolveManifest(path string, opts ResolveOptions, source string, targets []
 }
 
 func resolvePublicKey(path string) (ed25519.PublicKey, error) {
-	path = firstNonEmpty(path, os.Getenv(EnvSignaturePublicKey))
 	if strings.TrimSpace(path) != "" {
 		return LoadPublicKeyFromFile(path)
 	}

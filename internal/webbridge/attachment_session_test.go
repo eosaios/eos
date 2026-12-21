@@ -286,8 +286,6 @@ func TestModelRulesVersionsChatNoGateway(t *testing.T) {
 	_, _ = s.ActivateModel("n")
 	_, _ = s.SelectCurrentModel("n")
 	_, _ = s.DeleteModel("n")
-	_, _ = s.SaveRules(RulesSaveRequest{})
-	_, _ = s.ResetRules(RulesResetRequest{})
 	_, _ = s.RollbackVersion("v")
 	_, _ = s.DeleteVersion("v")
 	_ = s.ClearVersions()

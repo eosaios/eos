@@ -11,6 +11,12 @@ type InitializeResult struct {
 	Capabilities    map[string]any `json:"capabilities,omitempty"`
 }
 
+type StateSnapshotRequest struct {
+	Source          string `json:"source,omitempty"`
+	IncludeArchived bool   `json:"include_archived,omitempty"`
+	OmitMessages    bool   `json:"omit_messages,omitempty"`
+}
+
 type StateSnapshot struct {
 	ForegroundWorkspace string              `json:"foreground_workspace,omitempty"`
 	Workspaces          []WorkspaceSnapshot `json:"workspaces,omitempty"`
@@ -91,13 +97,33 @@ type SessionMessage struct {
 	Rollback   *TurnRollback     `json:"rollback,omitempty"`
 }
 
+type BackgroundExit struct {
+	Kind   string `json:"kind"`
+	Code   int    `json:"code,omitempty"`
+	Signal int    `json:"signal,omitempty"`
+}
+
+type BackgroundTaskInfo struct {
+	SessionID       string          `json:"session_id"`
+	TurnID          string          `json:"turn_id"`
+	AgentID         string          `json:"agent_id"`
+	RequestID       string          `json:"request_id"`
+	Dependency      string          `json:"dependency"`
+	Purpose         string          `json:"purpose,omitempty"`
+	Replaces        string          `json:"replaces,omitempty"`
+	ExpectedOutcome string          `json:"expected_outcome,omitempty"`
+	CommandOutcome  string          `json:"command_outcome,omitempty"`
+	Exit            *BackgroundExit `json:"exit,omitempty"`
+}
+
 type TaskSnapshot struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind,omitempty"`
-	Status    string `json:"status"`
-	StartedAt string `json:"started_at"`
-	UpdatedAt string `json:"updated_at,omitempty"`
-	Label     string `json:"label,omitempty"`
+	ID         string              `json:"id"`
+	Kind       string              `json:"kind,omitempty"`
+	Status     string              `json:"status"`
+	StartedAt  string              `json:"started_at"`
+	UpdatedAt  string              `json:"updated_at,omitempty"`
+	Label      string              `json:"label,omitempty"`
+	Background *BackgroundTaskInfo `json:"background,omitempty"`
 }
 
 type Session struct {
@@ -149,8 +175,65 @@ type LoadSessionMessagesRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 }
 
+type SessionSearchRequest struct {
+	Query             string `json:"query,omitempty"`
+	Limit             int64  `json:"limit,omitempty"`
+	SessionID         string `json:"session_id,omitempty"`
+	WorkspaceRoot     string `json:"workspace_root,omitempty"`
+	Source            string `json:"source,omitempty"`
+	IncludeArchived   bool   `json:"include_archived,omitempty"`
+	IncludeSuperseded bool   `json:"include_superseded,omitempty"`
+	Kind              string `json:"kind,omitempty"`
+	FilePath          string `json:"file_path,omitempty"`
+	TurnID            string `json:"turn_id,omitempty"`
+	CallID            string `json:"call_id,omitempty"`
+}
+
+type HistoryMatch struct {
+	Reference string `json:"reference"`
+	MessageID string `json:"message_id,omitempty"`
+	Kind      string `json:"kind"`
+	TurnID    string `json:"turn_id"`
+	CallID    string `json:"call_id"`
+	Snippet   string `json:"snippet"`
+}
+
+type SessionSearchResult struct {
+	SessionID     string         `json:"session_id"`
+	Title         string         `json:"title,omitempty"`
+	WorkspacePath string         `json:"workspace_path,omitempty"`
+	MatchCount    int64          `json:"match_count"`
+	Snippets      []string       `json:"snippets"`
+	Matches       []HistoryMatch `json:"matches,omitempty"`
+}
+
+type ReadSessionHistoryRequest struct {
+	SessionID         string `json:"session_id,omitempty"`
+	WorkspaceRoot     string `json:"workspace_root,omitempty"`
+	IncludeSuperseded bool   `json:"include_superseded,omitempty"`
+	Reference         string `json:"reference"`
+	Offset            int64  `json:"offset,omitempty"`
+	Limit             int64  `json:"limit,omitempty"`
+}
+
+type SessionHistoryPage struct {
+	Item            HistoryMatch `json:"item"`
+	Content         string       `json:"content"`
+	Offset          int64        `json:"offset"`
+	TotalBytes      int64        `json:"total_bytes"`
+	NextOffset      int64        `json:"next_offset,omitempty"`
+	AttachmentCount int64        `json:"attachment_count"`
+}
+
 type SaveSessionMessagesRequest struct {
 	SessionID     string           `json:"session_id,omitempty"`
+	WorkspaceRoot string           `json:"workspace_root,omitempty"`
+	Messages      []SessionMessage `json:"messages,omitempty"`
+}
+
+type ProjectSessionMessagesRequest struct {
+	SessionID     string           `json:"session_id"`
+	TurnID        string           `json:"turn_id"`
 	WorkspaceRoot string           `json:"workspace_root,omitempty"`
 	Messages      []SessionMessage `json:"messages,omitempty"`
 }
@@ -177,21 +260,64 @@ type TurnRef struct {
 }
 
 type Turn struct {
-	ID        string `json:"id"`
-	SessionID string `json:"session_id"`
-	Status    string `json:"status"`
-	StartedAt string `json:"started_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID        string      `json:"id"`
+	SessionID string      `json:"session_id"`
+	Status    string      `json:"status"`
+	StartedAt string      `json:"started_at"`
+	UpdatedAt string      `json:"updated_at"`
+	Result    *TurnResult `json:"result,omitempty"`
+}
+
+type TurnResult struct {
+	Execution           string                `json:"execution"`
+	Delivery            string                `json:"delivery"`
+	Reason              string                `json:"reason"`
+	Recovery            string                `json:"recovery"`
+	Output              TurnOutput            `json:"output"`
+	DeliveryBlockers    []TurnDeliveryBlocker `json:"delivery_blockers,omitempty"`
+	ResponseDisposition string                `json:"response_disposition,omitempty"`
+	LastModelUsage      *TurnModelUsage       `json:"last_model_usage,omitempty"`
+}
+
+type TurnModelUsage struct {
+	PromptTokens     uint32 `json:"prompt_tokens"`
+	CompletionTokens uint32 `json:"completion_tokens"`
+	TotalTokens      uint32 `json:"total_tokens"`
+}
+
+type TurnDeliveryBlocker struct {
+	TaskID          string `json:"task_id"`
+	Condition       string `json:"condition"`
+	State           string `json:"state"`
+	ExitCode        int    `json:"exit_code,omitempty"`
+	CommandOutcome  string `json:"command_outcome,omitempty"`
+	ExpectedOutcome string `json:"expected_outcome,omitempty"`
+}
+
+type TurnOutput struct {
+	VisibleTextChars int  `json:"visible_text_chars"`
+	HasPlan          bool `json:"has_plan"`
+	ToolCalls        int  `json:"tool_calls"`
+	ToolResults      int  `json:"tool_results"`
 }
 
 type Agent struct {
-	ID            string `json:"id"`
-	ParentAgentID string `json:"parent_agent_id,omitempty"`
-	RoleID        string `json:"role_id"`
-	Task          string `json:"task,omitempty"`
-	Status        string `json:"status"`
-	CreatedAt     string `json:"created_at"`
-	UpdatedAt     string `json:"updated_at"`
+	Delegation    *AgentDelegation `json:"delegation,omitempty"`
+	Result        *TurnResult      `json:"result,omitempty"`
+	ID            string           `json:"id"`
+	ParentAgentID string           `json:"parent_agent_id,omitempty"`
+	RoleID        string           `json:"role_id"`
+	Task          string           `json:"task,omitempty"`
+	Status        string           `json:"status"`
+	CreatedAt     string           `json:"created_at"`
+	UpdatedAt     string           `json:"updated_at"`
+}
+
+type AgentDelegation struct {
+	SessionID     string    `json:"session_id"`
+	WorkspaceRoot string    `json:"workspace_root"`
+	AllowedTools  *[]string `json:"allowed_tools,omitempty"`
+	PlanOnly      bool      `json:"plan_only"`
 }
 
 type RoleConfig struct {
@@ -234,6 +360,7 @@ type AgentControlRequest struct {
 }
 
 type AgentControlResponse struct {
+	Output         string  `json:"output,omitempty"`
 	AgentID        string  `json:"agent_id,omitempty"`
 	Status         string  `json:"status,omitempty"`
 	PreviousStatus string  `json:"previous_status,omitempty"`
@@ -265,9 +392,10 @@ type AgentRunResponse struct {
 }
 
 type AgentMailboxEntry struct {
-	FromAgentID string `json:"from_agent_id,omitempty"`
-	Body        string `json:"body,omitempty"`
-	CreatedAt   string `json:"created_at,omitempty"`
+	FromAgentID string      `json:"from_agent_id,omitempty"`
+	Body        string      `json:"body,omitempty"`
+	CreatedAt   string      `json:"created_at,omitempty"`
+	Result      *TurnResult `json:"result,omitempty"`
 }
 
 type AgentToolRequest struct {
@@ -398,6 +526,19 @@ type ApprovalPreviewResponse struct {
 	Reason           string                     `json:"reason,omitempty"`
 }
 
+type SandboxPolicy struct {
+	Mode            string   `json:"mode"`
+	WorkspaceRoot   string   `json:"workspace_root,omitempty"`
+	WritableRoots   []string `json:"writable_roots,omitempty"`
+	AllowNetwork    bool     `json:"allow_network,omitempty"`
+	LandlockEnforce bool     `json:"landlock_enforce,omitempty"`
+}
+
+type SetSandboxPolicyRequest struct {
+	SessionID string        `json:"session_id,omitempty"`
+	Policy    SandboxPolicy `json:"policy"`
+}
+
 type DeriveSandboxPolicyRequest struct {
 	Mode          string `json:"mode"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
@@ -405,6 +546,7 @@ type DeriveSandboxPolicyRequest struct {
 
 type EnterFullAccessRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	SessionID     string `json:"session_id,omitempty"`
 }
 
 type InquiryResponse struct {
@@ -444,22 +586,35 @@ type Settings struct {
 	MidRiskConfirm       bool   `json:"mid_risk_confirm"`
 }
 
-type RuleDocument struct {
-	Scope     string `json:"scope,omitempty"`
-	Path      string `json:"path,omitempty"`
-	Content   string `json:"content,omitempty"`
-	Exists    bool   `json:"exists"`
-	UpdatedAt string `json:"updated_at,omitempty"`
-}
-
-type RulesSnapshot struct {
-	ActiveRoot string         `json:"active_root,omitempty"`
-	Documents  []RuleDocument `json:"documents,omitempty"`
-}
-
-type SaveRulesRequest struct {
-	Scope   string `json:"scope,omitempty"`
+type InstructionDocument struct {
+	Scope   string `json:"scope"`
+	Path    string `json:"path"`
 	Content string `json:"content"`
+	Exists  bool   `json:"exists"`
+}
+
+type InstructionFileSource struct {
+	Scope     string `json:"scope"`
+	Path      string `json:"path"`
+	Directory string `json:"directory"`
+	Active    bool   `json:"active"`
+	Truncated bool   `json:"truncated"`
+}
+
+type InstructionsRequest struct {
+	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	SessionID     string `json:"session_id,omitempty"`
+}
+
+type InstructionsSnapshot struct {
+	Global  InstructionDocument     `json:"global"`
+	Project *InstructionDocument    `json:"project,omitempty"`
+	Sources []InstructionFileSource `json:"sources"`
+}
+
+type SaveInstructionsRequest struct {
+	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	Content       string `json:"content"`
 }
 
 type McpServerConfig struct {
@@ -933,8 +1088,10 @@ type BrowserDownloadEvent struct {
 }
 
 type ContextStats struct {
-	MessageCount int64 `json:"message_count"`
-	Estimated    int64 `json:"estimated"`
+	MessageCount        int64 `json:"message_count"`
+	Estimated           int64 `json:"estimated"`
+	ArchiveMessageCount int64 `json:"archive_message_count"`
+	CoveredMessageCount int64 `json:"covered_message_count"`
 }
 
 type PinDocumentRequest struct {
@@ -959,15 +1116,26 @@ type UsageSummary struct {
 }
 
 type CostItem struct {
-	Time              string  `json:"time,omitempty"`
-	Model             string  `json:"model,omitempty"`
-	InputTokens       int64   `json:"input_tokens,omitempty"`
-	ReplyTokens       int64   `json:"reply_tokens,omitempty"`
-	CachedInputTokens int64   `json:"cached_input_tokens,omitempty"`
-	TotalTokens       int64   `json:"total_tokens,omitempty"`
-	CostUSD           float64 `json:"cost_usd,omitempty"`
-	UsageKnown        bool    `json:"usage_known"`
-	CostKnown         bool    `json:"cost_known"`
+	ParentTurnID                 string  `json:"parent_turn_id,omitempty"`
+	AgentID                      string  `json:"agent_id,omitempty"`
+	Payer                        string  `json:"payer,omitempty"`
+	ModelRequests                int64   `json:"model_requests,omitempty"`
+	ReportedRequests             int64   `json:"reported_requests,omitempty"`
+	EstimatedCostMinUSD          float64 `json:"estimated_cost_min_usd,omitempty"`
+	EstimatedCostMaxUSD          float64 `json:"estimated_cost_max_usd,omitempty"`
+	Time                         string  `json:"time,omitempty"`
+	Model                        string  `json:"model,omitempty"`
+	InputTokens                  int64   `json:"input_tokens,omitempty"`
+	ReplyTokens                  int64   `json:"reply_tokens,omitempty"`
+	CachedInputTokens            int64   `json:"cached_input_tokens,omitempty"`
+	TotalTokens                  int64   `json:"total_tokens,omitempty"`
+	ContextInputTokens           int64   `json:"context_input_tokens,omitempty"`
+	LastRequestCachedInputTokens int64   `json:"last_request_cached_input_tokens,omitempty"`
+	SessionID                    string  `json:"session_id,omitempty"`
+	TurnID                       string  `json:"turn_id,omitempty"`
+	CostUSD                      float64 `json:"cost_usd,omitempty"`
+	UsageKnown                   bool    `json:"usage_known"`
+	CostKnown                    bool    `json:"cost_known"`
 }
 
 type PluginManifest struct {
@@ -1072,24 +1240,53 @@ type SetModeRequest struct {
 	Mode string `json:"mode"`
 }
 
+type PermissionModeRequest struct {
+	Mode          string `json:"mode"`
+	WorkspaceRoot string `json:"workspace_root"`
+	SessionID     string `json:"session_id"`
+}
+
+type PermissionScopeRequest struct {
+	SessionID string `json:"session_id,omitempty"`
+}
+
+type SetApprovalModeRequest struct {
+	Mode      string `json:"mode"`
+	SessionID string `json:"session_id,omitempty"`
+}
+
+type ModelCapabilityMetadata struct {
+	SupportsVision          *bool    `json:"supports_vision,omitempty"`
+	SupportsTools           *bool    `json:"supports_tools,omitempty"`
+	SupportsReasoningEffort *bool    `json:"supports_reasoning_effort,omitempty"`
+	ContextWindow           *int64   `json:"context_window,omitempty"`
+	InputTokenLimit         *int64   `json:"input_token_limit,omitempty"`
+	OutputTokenLimit        *int64   `json:"output_token_limit,omitempty"`
+	MaxOutputTokens         *int64   `json:"max_output_tokens,omitempty"`
+	ReasoningMode           string   `json:"reasoning_mode,omitempty"`
+	ReasoningLevels         []string `json:"reasoning_levels,omitempty"`
+}
+
 type ModelConfig struct {
-	Name                    string   `json:"name"`
-	APIBase                 string   `json:"api_base,omitempty"`
-	APIKeyMasked            string   `json:"api_key_masked,omitempty"`
-	Model                   string   `json:"model,omitempty"`
-	Source                  string   `json:"source,omitempty"`
-	Active                  bool     `json:"active"`
-	SupportsReasoningEffort bool     `json:"supports_reasoning_effort"`
-	SupportsVision          bool     `json:"supports_vision"`
-	SupportsTools           bool     `json:"supports_tools"`
-	ReasoningLevels         []string `json:"reasoning_levels"`
-	ProviderID              string   `json:"provider_id,omitempty"`
-	Format                  string   `json:"format,omitempty"`
-	PresetID                string   `json:"preset_id,omitempty"`
-	ContextWindow           int64    `json:"context_window,omitempty"`
-	EditKind                string   `json:"edit_kind,omitempty"`
-	CanEdit                 bool     `json:"can_edit"`
-	CanDelete               bool     `json:"can_delete"`
+	Name                    string                   `json:"name"`
+	APIBase                 string                   `json:"api_base,omitempty"`
+	APIKeyMasked            string                   `json:"api_key_masked,omitempty"`
+	Model                   string                   `json:"model,omitempty"`
+	Source                  string                   `json:"source,omitempty"`
+	Active                  bool                     `json:"active"`
+	SupportsReasoningEffort bool                     `json:"supports_reasoning_effort"`
+	SupportsVision          bool                     `json:"supports_vision"`
+	SupportsTools           bool                     `json:"supports_tools"`
+	EffectiveCapabilities   *ModelCapabilityMetadata `json:"effective_capabilities,omitempty"`
+	ConfiguredCapabilities  *ModelCapabilityMetadata `json:"configured_capabilities,omitempty"`
+	ReasoningLevels         []string                 `json:"reasoning_levels"`
+	ProviderID              string                   `json:"provider_id,omitempty"`
+	Format                  string                   `json:"format,omitempty"`
+	PresetID                string                   `json:"preset_id,omitempty"`
+	ContextWindow           int64                    `json:"context_window,omitempty"`
+	EditKind                string                   `json:"edit_kind,omitempty"`
+	CanEdit                 bool                     `json:"can_edit"`
+	CanDelete               bool                     `json:"can_delete"`
 }
 
 type ModelProviderOption struct {
@@ -1167,6 +1364,17 @@ type ModelSaveRequest struct {
 
 type ModelNameRequest struct {
 	Name string `json:"name"`
+}
+
+type ModelInputBudgetRequest struct {
+	ModelName string `json:"model_name"`
+	Text      string `json:"text"`
+}
+
+type ModelInputBudget struct {
+	ModelName       string `json:"model_name"`
+	EstimatedTokens uint64 `json:"estimated_tokens"`
+	MaxInputTokens  uint64 `json:"max_input_tokens,omitempty"`
 }
 
 type ModelVerifyResponse struct {
@@ -1247,24 +1455,39 @@ type GitStatusRequest struct {
 }
 
 type GitSummaryRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	WorkspaceRoot   string `json:"workspace_root,omitempty"`
+	ExactRoot       bool   `json:"exact_root,omitempty"`
+	IncludeSnapshot bool   `json:"include_snapshot,omitempty"`
 }
 
 type GitSummaryResult struct {
-	Branch   string      `json:"branch,omitempty"`
-	Upstream string      `json:"upstream,omitempty"`
-	Ahead    uint32      `json:"ahead"`
-	Behind   uint32      `json:"behind"`
-	Changes  []GitChange `json:"changes,omitempty"`
+	Snapshot        string      `json:"snapshot,omitempty"`
+	StageSnapshot   string      `json:"stage_snapshot,omitempty"`
+	Detached        bool        `json:"detached"`
+	Unborn          bool        `json:"unborn"`
+	UpstreamGone    bool        `json:"upstream_gone"`
+	MergeInProgress bool        `json:"merge_in_progress"`
+	Remotes         []string    `json:"remotes,omitempty"`
+	Head            string      `json:"head,omitempty"`
+	Branch          string      `json:"branch,omitempty"`
+	Upstream        string      `json:"upstream,omitempty"`
+	Ahead           uint32      `json:"ahead"`
+	Behind          uint32      `json:"behind"`
+	Changes         []GitChange `json:"changes,omitempty"`
 }
 
 type GitChange struct {
-	Path   string `json:"path"`
-	State  string `json:"state"`
-	Staged bool   `json:"staged"`
+	OriginalPath string `json:"original_path,omitempty"`
+	Unstaged     bool   `json:"unstaged"`
+	Conflicted   bool   `json:"conflicted"`
+	Path         string `json:"path"`
+	State        string `json:"state"`
+	Staged       bool   `json:"staged"`
 }
 
 type GitDiffRequest struct {
+	Mode          string `json:"mode,omitempty"`
+	OriginalPath  string `json:"original_path,omitempty"`
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 	Path          string `json:"path,omitempty"`
 }
@@ -1319,31 +1542,53 @@ type GitReposRequest struct {
 }
 
 type GitReposResult struct {
-	Repos []GitRepoSummary `json:"repos,omitempty"`
+	Repos           []GitRepoSummary `json:"repos,omitempty"`
+	ScanLimited     bool             `json:"scan_limited"`
+	WorktreeVersion uint32           `json:"worktree_version"`
 }
 
 type GitRepoSummary struct {
-	Root    string           `json:"root"`
-	Name    string           `json:"name,omitempty"`
-	Primary bool             `json:"primary"`
-	Summary GitSummaryResult `json:"summary"`
+	Submodule bool             `json:"submodule"`
+	Error     string           `json:"error,omitempty"`
+	Root      string           `json:"root"`
+	Name      string           `json:"name,omitempty"`
+	Primary   bool             `json:"primary"`
+	Summary   GitSummaryResult `json:"summary"`
 }
 
 type GitStageRequest struct {
-	WorkspaceRoot string   `json:"workspace_root,omitempty"`
-	Paths         []string `json:"paths,omitempty"`
-	All           bool     `json:"all"`
-	Unstage       bool     `json:"unstage"`
+	ExpectedStageSnapshot string   `json:"expected_stage_snapshot,omitempty"`
+	WorkspaceRoot         string   `json:"workspace_root,omitempty"`
+	Paths                 []string `json:"paths,omitempty"`
+	All                   bool     `json:"all"`
+	Unstage               bool     `json:"unstage"`
+}
+
+type GitStageResult struct {
+	Ok        bool              `json:"ok"`
+	Processed []string          `json:"processed"`
+	Skipped   []GitStageSkipped `json:"skipped"`
+}
+
+type GitStageSkipped struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
 }
 
 type GitCommitRequest struct {
-	WorkspaceRoot string `json:"workspace_root,omitempty"`
-	Message       string `json:"message,omitempty"`
+	ExpectedSnapshot string `json:"expected_snapshot,omitempty"`
+	WorkspaceRoot    string `json:"workspace_root,omitempty"`
+	Message          string `json:"message,omitempty"`
 }
 
 type GitCommitResult struct {
 	Hash   string `json:"hash,omitempty"`
 	Branch string `json:"branch,omitempty"`
+}
+
+type GitSyncRequest struct {
+	WorkspaceRoot string `json:"workspace_root"`
+	Operation     string `json:"operation"`
 }
 
 type GitPushRequest struct {
@@ -1360,9 +1605,8 @@ type GitAbortMergeRequest struct {
 	WorkspaceRoot string `json:"workspace_root,omitempty"`
 }
 
-// GitSuggestRouting 是 git/suggest_message 的辅助任务路由：由内核决定用谁的模型、由谁付费。
 type GitSuggestRouting struct {
-	Policy        string `json:"policy"`
+	Policy        string `json:"policy,omitempty"`
 	ByokModel     string `json:"byok_model,omitempty"`
 	SessionID     string `json:"session_id,omitempty"`
 	NoSessionMode string `json:"no_session_mode,omitempty"`
@@ -1372,7 +1616,6 @@ type GitSuggestRouting struct {
 	ExpectedPayer string `json:"expected_payer,omitempty"`
 }
 
-// GitSuggestConsent 是托管生成前须由用户确认的告知：文案、可回传的确认凭据与单次费用上限。
 type GitSuggestConsent struct {
 	Disclosure             string `json:"disclosure"`
 	Ack                    string `json:"ack"`
@@ -1387,6 +1630,7 @@ type GitSuggestMessageRequest struct {
 }
 
 type GitSuggestMessageResult struct {
+	ModelName    string             `json:"model_name,omitempty"`
 	Message      string             `json:"message,omitempty"`
 	InputSha256  string             `json:"input_sha256,omitempty"`
 	Payer        string             `json:"payer,omitempty"`
@@ -1582,6 +1826,16 @@ type DesktopHostRespondRequest struct {
 	Ok               bool   `json:"ok"`
 	Result           any    `json:"result"`
 	Error            string `json:"error"`
+}
+
+type DesktopHostInvalidateRequest struct {
+	HostID           string `json:"host_id"`
+	Epoch            string `json:"epoch"`
+	ChatSessionID    string `json:"chat_session_id"`
+	TurnID           string `json:"turn_id"`
+	DesktopSessionID string `json:"desktop_session_id"`
+	NativeSessionID  string `json:"native_session_id"`
+	Generation       uint64 `json:"generation"`
 }
 
 type DesktopHostCancel struct {

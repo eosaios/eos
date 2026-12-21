@@ -58,11 +58,21 @@ def run(cli, args, workspace, env):
     return result.stdout
 
 
-def verify(cli, core_dir):
+def verify(cli, core_dir, catalog_manifest=None):
     manifest = json.loads((core_dir / "manifest.json").read_text())
     expected_hash = manifest["sha256"].removeprefix("sha256:")
     if hashlib.sha256((core_dir / manifest["binary"]).read_bytes()).hexdigest() != expected_hash:
         raise RuntimeError("archive core does not match its manifest")
+    if catalog_manifest:
+        batch = json.loads(catalog_manifest.read_text())
+        embedded = json.loads(subprocess.check_output(
+            [str(core_dir / manifest["binary"]), "--model-catalog-manifest"], timeout=15,
+        ))
+        if embedded.get("schema_version") != 2 or any(
+            embedded.get(field) != batch.get(field) for field in ("sha256", "revision", "source_revision")
+        ):
+            raise RuntimeError("CLI Core catalog differs from the frozen build batch")
+        print(f'PASS embedded model catalog: {embedded["revision"]} {embedded["sha256"]}', flush=True)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
     server.models_seen = []
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -121,18 +131,26 @@ def verify(cli, core_dir):
                     raise RuntimeError(f"{name}: CLI did not resolve expected core {expected_core}\n{report}")
                 if hashlib.sha256(expected_core.read_bytes()).hexdigest() != expected_hash:
                     raise RuntimeError(f"{name}: embedded/selected core differs from archive core")
+                # Keep this wire-format and packaged-runtime check independent of
+                # the conservative budget for models without a declared window.
+                config = state / "model-config.json"
+                env["EOS_CONFIG_PATH"] = str(config)
+
+                def save_models(entries, active):
+                    models = [{"name": entry, "model": wire, "provider": "custom",
+                               "api_base": env["EOS_API_BASE"], "api_key": "loopback-fixture-only",
+                               "format": "openai_chat", "context_window": 128000, "enabled": True}
+                              for entry, wire in entries]
+                    configuration = json.dumps({"models": models, "active_model": active})
+                    config.write_text(configuration)
+                    (home / ".eos.json").write_text(configuration)
+
+                save_models([("mimo-null-fixture", "mimo-null-fixture")], "mimo-null-fixture")
                 for args in (["exec", "你是什么模型？", "--output", "json", "--timeout", "30s"], ["--print", "你好", "--output-format", "json"]):
                     output = json.loads(run(executable, args, workspace, env))
                     if output.get("content") != ANSWER or "error" in output:
                         raise RuntimeError(f"{name}: wrong conversation result: {output}")
-                models = [{"name": entry, "model": wire, "provider": "custom",
-                           "api_base": env["EOS_API_BASE"], "api_key": "loopback-fixture-only",
-                           "format": "openai_chat", "enabled": True}
-                          for entry, wire in [("default", "default-wire"), ("requested", "requested-wire")]]
-                config = state / "model-config.json"
-                config.write_text(json.dumps({"models": models, "active_model": "default"}))
-                env["EOS_CONFIG_PATH"] = str(config)
-                (home / ".eos.json").write_text(config.read_text())
+                save_models([("default", "default-wire"), ("requested", "requested-wire")], "default")
                 # Reuse one workspace/session: metadata must follow its override,
                 # and an explicit exec override must replace a previous print one.
                 for mode, entry in [("print", "requested"), ("exec", "default"), ("exec", "requested")]:
@@ -162,5 +180,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", required=True, type=Path)
     parser.add_argument("--core-dir", required=True, type=Path)
+    parser.add_argument("--model-catalog-manifest", type=Path)
     options = parser.parse_args()
-    verify(options.cli.resolve(), options.core_dir.resolve())
+    verify(options.cli.resolve(), options.core_dir.resolve(), options.model_catalog_manifest)

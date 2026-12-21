@@ -1,6 +1,7 @@
 package webbridge
 
 import (
+	"github.com/eosaios/eos/pkg/coreapi"
 	"strings"
 	"time"
 
@@ -58,6 +59,16 @@ func (s *BridgeService) handleConversationEventLocked(frame conversationEventFra
 		case "turn.item_completed":
 			applyItemCompleted(assistantMsg, payload)
 			assistantMsg.IsPlaceholder = false
+		case "turn.completed", "turn.error", "turn.cancelled", "turn.interrupted":
+			if result := coreapi.DecodeTurnResult(payload["result"]); result != nil {
+				assistantMsg.TurnResult = result
+				if items, ok := payload["items"].([]any); ok {
+					for _, item := range items {
+						applyItemCompleted(assistantMsg, map[string]any{"item": item})
+					}
+				}
+				assistantMsg.IsPlaceholder = false
+			}
 		}
 	}
 
@@ -67,6 +78,16 @@ func (s *BridgeService) handleConversationEventLocked(frame conversationEventFra
 		s.handleConversationApprovalLocked(frame)
 	case frame.kind == "turn.token_usage":
 		s.handleConversationTokenUsageLocked(frame)
+	case frame.kind == "turn.background_wait":
+		const statusKey = "background-wait"
+		switch runtimeStringValue(payloadForItem(frame.event), "phase") {
+		case "waiting":
+			s.beginMessageStatusWithKey(frame.session, frame.assistantMessageID, statusKey, "正在等待后台任务退出…", "info")
+		case "settled":
+			s.setMessageStatusWithItemStateKey(frame.session, frame.assistantMessageID, statusKey, "后台任务等待结束。", "info", "streaming", "completed")
+		}
+		result.persist = false
+		result.emitBootstrap = true
 	case isPromptResolvedEvent(frame.kind):
 		// 内核侧主动 resolved（用户在别处决策、无人值守自动 deny 等）。
 		// 只清 s.prompts + 通知前端收起浮层，不重复发决策 RPC。
@@ -79,6 +100,8 @@ func (s *BridgeService) handleConversationEventLocked(frame conversationEventFra
 		if assistantMsg != nil {
 			assistantMsg.State = "streaming"
 		}
+	case frame.kind == "turn.question_expired":
+		result.emitBootstrap = s.handleAsyncQuestionExpiredLocked(frame)
 	case frame.kind == "turn.request_user_input":
 		s.handleConversationRequestUserInputLocked(frame)
 	case frame.kind == "tool.result" || frame.kind == "turn.item_completed":
@@ -192,15 +215,16 @@ func (s *BridgeService) handleConversationApprovalLocked(frame conversationEvent
 	// 单一数据源：审批态挂到 ToolCall item 上（call.id = envelope.request_id）。
 	// 按钮选项不在壳层携带：前端按 kind 派生 token+label（见 ItemApprovalState 注释）。
 	approval := &ItemApprovalState{
-		ApprovalID: promptID,
-		Kind:       "approval",
-		State:      "pending",
-		Title:      s.t("approval.card.title"),
-		Message:    message,
-		RiskLevel:  level,
-		Reason:     previewReason,
-		DiffPath:   review.Path,
-		Diff:       review.Diff,
+		CanApproveForSession: payloadForItem(frame.event)["can_approve_for_session"] == true,
+		ApprovalID:           promptID,
+		Kind:                 "approval",
+		State:                "pending",
+		Title:                s.t("approval.card.title"),
+		Message:              message,
+		RiskLevel:            level,
+		Reason:               previewReason,
+		DiffPath:             review.Path,
+		Diff:                 review.Diff,
 	}
 	callID := strings.TrimSpace(frame.event.EffectiveRequestID())
 	s.markItemApprovalLocked(frame.session, frame.assistantMessageID, callID, approval)
@@ -333,6 +357,7 @@ func (s *BridgeService) handleConversationRequestUserInputLocked(frame conversat
 			Status:             "pending",
 			CreatedAt:          time.Now().Format(time.RFC3339),
 			Questions:          questions,
+			Background:         payload["background"] == true,
 			CallID:             callID,
 		},
 		AssistantMessageID: frame.assistantMessageID,
@@ -340,6 +365,9 @@ func (s *BridgeService) handleConversationRequestUserInputLocked(frame conversat
 		Input:              frame.input,
 	}
 	s.prompts[prompt.ID] = prompt
+	if prompt.Background {
+		return
+	}
 	s.appendRuntimeEventLocked(frame.session, frame.assistantMessageID, "interaction", title, message, "waiting")
 	text, level := s.pendingPromptStatusTextAndLevel(prompt)
 	s.beginMessageStatusWithKey(frame.session, frame.assistantMessageID, promptStatusKey(prompt.ID), text, level)
@@ -367,6 +395,10 @@ func parseRequestUserInputQuestions(payload map[string]any) []bridgeRequestUserI
 			ID:       runtimeStringValue(m, "id"),
 			Header:   runtimeStringValue(m, "header"),
 			Question: runtimeStringValue(m, "question"),
+		}
+		q.Multiple, _ = m["multiple"].(bool)
+		if allowCustom, ok := m["allow_custom"].(bool); ok {
+			q.AllowCustom = &allowCustom
 		}
 		if opts, ok := m["options"].([]any); ok {
 			for _, opt := range opts {
@@ -440,7 +472,7 @@ func (s *BridgeService) handleConversationTurnCompletedLocked(frame conversation
 	if isAutoSessionPlaceholderTitle(frame.session.Title) {
 		frame.session.Title = autoSessionTitle(frame.session, frame.input)
 	}
-	if wasRunning {
+	if wasRunning && incompleteReason == "" {
 		s.notifyRequestCompletedLocked(frame.session)
 	}
 }
@@ -474,6 +506,7 @@ func (s *BridgeService) handleConversationTokenUsageLocked(frame conversationEve
 		TotalTokens:      metadataInt64(payload["total_tokens"]),
 		LastPromptTokens: metadataInt64(payload["last_prompt_tokens"]),
 		ContextBreakdown: metadataBreakdown(payload["context_breakdown"]),
+		ContextBudget:    metadataContextBudget(payload["context_budget"]),
 	})
 }
 

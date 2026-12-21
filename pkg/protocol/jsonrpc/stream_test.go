@@ -122,7 +122,23 @@ func TestServeStreamReturnsOnContextCancel(t *testing.T) {
 func TestStreamRejectsOversizedFrame(t *testing.T) {
 	stream := NewStream(strings.NewReader("Content-Length: 5\r\n\r\nhello"), nil)
 	stream.MaxMessageBytes = 4
-	if _, err := stream.ReadFrame(); err == nil {
-		t.Fatal("ReadFrame() error = nil, want oversized frame error")
+	_, err := stream.ReadFrame()
+	var tooLarge *FrameTooLargeError
+	if !errors.As(err, &tooLarge) {
+		t.Fatalf("ReadFrame() error = %v, want FrameTooLargeError", err)
+	}
+}
+
+func TestWriteFrameRefusesOversizedPayloadBeforeAnyByte(t *testing.T) {
+	var output bytes.Buffer
+	stream := NewStream(strings.NewReader(""), &output)
+	stream.MaxMessageBytes = 4
+	err := stream.WriteFrame([]byte("hello"))
+	var tooLarge *FrameTooLargeError
+	if !errors.As(err, &tooLarge) {
+		t.Fatalf("WriteFrame() error = %v, want FrameTooLargeError", err)
+	}
+	if output.Len() != 0 {
+		t.Fatalf("oversized frame wrote %q; the peer pipe must stay intact", output.Bytes())
 	}
 }

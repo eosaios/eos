@@ -162,18 +162,15 @@ func (failingLSPService) DiagnosticsSummary(p0 context.Context) (coreapi.LSPDiag
 
 type failingConfigService struct{}
 
-func (failingConfigService) GetRules(p0 context.Context) (string, error) {
-	var r0 string
-	return r0, errFailingEngine
+func (failingConfigService) InstructionsSnapshot(_ context.Context, _ coreapi.InstructionsRequest) (coreapi.InstructionsSnapshot, error) {
+	return coreapi.InstructionsSnapshot{}, errFailingEngine
 }
-func (failingConfigService) RulesSnapshot(p0 context.Context) (coreapi.RulesSnapshot, error) {
-	var r0 coreapi.RulesSnapshot
-	return r0, errFailingEngine
+func (failingConfigService) SaveInstructions(_ context.Context, _ coreapi.SaveInstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, errFailingEngine
 }
-func (failingConfigService) SaveRules(p0 context.Context, p1 coreapi.SaveRulesRequest) error {
-	return errFailingEngine
+func (failingConfigService) InitInstructions(_ context.Context, req coreapi.InstructionsRequest) (coreapi.InstructionDocument, error) {
+	return coreapi.InstructionDocument{}, errFailingEngine
 }
-func (failingConfigService) ResetRules(p0 context.Context) error { return errFailingEngine }
 func (failingConfigService) GetSettings(p0 context.Context) (coreapi.Settings, error) {
 	var r0 coreapi.Settings
 	return r0, errFailingEngine

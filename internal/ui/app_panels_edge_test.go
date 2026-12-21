@@ -54,33 +54,11 @@ func TestEstimateDisplayTokens(t *testing.T) {
 	}
 }
 
-func TestRulesAndMemorySnapshotDocument(t *testing.T) {
-	snap := coreapi.RulesSnapshot{
-		Documents: []coreapi.RuleDocument{
-			{Scope: "project", Content: "p", Path: "/p"},
-			{Scope: "Global", Content: "g", Path: "/g"},
-		},
-	}
-	doc := rulesSnapshotDocument(snap, "PROJECT")
-	if doc.Content != "p" {
-		t.Fatalf("project = %+v", doc)
-	}
-	doc = rulesSnapshotDocument(snap, "global")
-	if doc.Content != "g" {
-		t.Fatalf("global = %+v", doc)
-	}
-	// 缺失 → 仅含 scope
-	doc = rulesSnapshotDocument(snap, "missing")
-	if doc.Content != "" || doc.Scope != "missing" {
-		t.Fatalf("missing = %+v", doc)
-	}
-
-	msnap := coreapi.MemorySnapshot{
-		Documents: []coreapi.MemoryDocument{
-			{Scope: "memory_summary.md", Content: "s", Exists: true},
-			{Scope: "MEMORY.md", Content: "h", Exists: true},
-		},
-	}
+func TestMemorySnapshotDocument(t *testing.T) {
+	msnap := coreapi.MemorySnapshot{Documents: []coreapi.MemoryDocument{
+		{Scope: "memory.md", Content: "h"},
+		{Scope: "memory_summary.md", Content: "s"},
+	}}
 	d := memorySnapshotDocument(msnap, "MEMORY.MD")
 	if d.Content != "h" {
 		t.Fatalf("handbook = %+v", d)

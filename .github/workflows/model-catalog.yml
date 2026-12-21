@@ -1,0 +1,40 @@
+name: Freeze EOS model catalog
+
+on:
+  workflow_call:
+    inputs:
+      development:
+        type: boolean
+        default: false
+    secrets:
+      EOS_CORE_PAT:
+        required: true
+      EOS_MODEL_CATALOG_BUILD_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: eosaios/eos-core-rs
+          ref: ${{ inputs.development && 'refs/heads/dev' || 'refs/heads/main' }}
+          token: ${{ secrets.EOS_CORE_PAT }}
+          persist-credentials: false
+      - name: Freeze authorized catalog export
+        env:
+          EOS_MODEL_CATALOG_BUILD_TOKEN: ${{ secrets.EOS_MODEL_CATALOG_BUILD_TOKEN }}
+          CATALOG_HOST: ${{ inputs.development && 'api-test.eosaios.com' || 'api.eosaios.com' }}
+        run: |
+          python3 scripts/freeze-model-catalog.py \
+            --export-url "https://$CATALOG_HOST/api/v1/admin/model-catalog/export" \
+            --output "$RUNNER_TEMP/model-catalog"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frozen-model-catalog
+          path: ${{ runner.temp }}/model-catalog/
+          if-no-files-found: error

@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,6 +132,50 @@ func toSet(in []string) map[string]bool {
 	return out
 }
 
+// The Rust schema is a superset. Only a frozen distribution identified by its
+// exact per-target pin excludes the three development network methods.
+// Other checkouts (including Dev) must still expose the full schema.
+func distributionMethods(t *testing.T, manifestPath string, all map[string]bool) map[string]bool {
+	t.Helper()
+	var pins struct {
+		Channel string            `json:"channel"`
+		Catalog string            `json:"catalog_sha256"`
+		Hashes  map[string]string `json:"core_sha256"`
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "beta-release-pins.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &pins); err != nil {
+		t.Fatal(err)
+	}
+	if pins.Channel != "beta" || pins.Catalog == "" {
+		return all
+	}
+	var manifest struct{ Target, SHA256 string }
+	raw, err = os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if pins.Hashes[manifest.Target] == "" || strings.TrimPrefix(manifest.SHA256, "sha256:") != pins.Hashes[manifest.Target] {
+		t.Fatal("frozen Beta manifest does not match per-platform pin")
+	}
+	expected := make(map[string]bool, len(all))
+	for name := range all {
+		expected[name] = true
+	}
+	for _, name := range []string{"network/list", "network/get", "network/clear"} {
+		if !expected[name] {
+			t.Fatalf("unexpected schema: missing %s", name)
+		}
+		delete(expected, name)
+	}
+	return expected
+}
+
 // CT-01（P0）三方一致性：Rust 导出 schema ↔ Go 生成物 ↔ 真实打包 Core。
 //
 // 规格来源：TEST-STRATEGY §3「方法/版本」行 + §8「三方校验要分别覆盖
@@ -141,7 +186,7 @@ func toSet(in []string) map[string]bool {
 //   - Go 生成物 CoreMethods() 的集合 == Rust FULL_CORE_METHODS 的集合；
 //   - 真实 Core initialize 返回的 methods ⊆ Rust 导出集合
 //     （内核可能尚未实现全部迁移目标方法，这属于已知缺口，必须显式列出而不是隐藏）；
-//   - manifest 声明的 features 集合 == Rust 导出集合（发布物自述必须与源码一致）。
+//   - manifest 声明的 features 集合 == 对应渠道的 Rust 导出集合（发布物自述必须与源码一致）。
 func TestCT01_ThreeWayMethodSetConsistency(t *testing.T) {
 	schema := loadRustSchema(t)
 
@@ -170,10 +215,11 @@ func TestCT01_ThreeWayMethodSetConsistency(t *testing.T) {
 			t.Fatalf("manifest 未声明 features（%s）", core.ManifestPath)
 		}
 		manSet := toSet(core.Features)
-		if missing := setDiff(rustSet, manSet); len(missing) > 0 {
+		expected := distributionMethods(t, core.ManifestPath, rustSet)
+		if missing := setDiff(expected, manSet); len(missing) > 0 {
 			t.Errorf("manifest features 缺少 Rust 导出的方法（%d）：%v", len(missing), missing)
 		}
-		if extra := setDiff(manSet, rustSet); len(extra) > 0 {
+		if extra := setDiff(manSet, expected); len(extra) > 0 {
 			t.Errorf("manifest features 多出 Rust 未导出的方法（%d）：%v", len(extra), extra)
 		}
 	})
@@ -191,7 +237,11 @@ func TestCT01_ThreeWayMethodSetConsistency(t *testing.T) {
 		// 能力探测走 initialize.methods；漏公示会让 TUI/headless 主路径
 		// 在真实使用中报 method not found。
 		var missing []string
-		for _, m := range jsonrpcAllCoreMethods() {
+		expected := distributionMethods(t, core.ManifestPath, toSet(jsonrpcAllCoreMethods()))
+		if extra := setDiff(live, expected); len(extra) > 0 {
+			t.Errorf("methods outside signed channel contract: %v", extra)
+		}
+		for m := range expected {
 			if !live[m] {
 				missing = append(missing, m)
 			}

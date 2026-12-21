@@ -12,6 +12,7 @@ import (
 	"github.com/eosaios/eos/internal/i18n"
 	uinput "github.com/eosaios/eos/internal/ui/components/input"
 	"github.com/eosaios/eos/internal/ui/styles"
+	"github.com/eosaios/eos/pkg/coreapi"
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
@@ -30,6 +31,7 @@ type RulesPanel struct {
 	language string
 
 	activeRoot string
+	sources    []coreapi.InstructionFileSource
 
 	projectPath    string
 	projectContent string
@@ -50,7 +52,7 @@ func NewRulesPanel(styles *styles.Styles, lang string) *RulesPanel {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 3
 	ed := uinput.New()
-	ed.SetPlaceholder("Edit EOS.md here...")
+	ed.SetPlaceholder("Edit AGENTS.md here...")
 	p := &RulesPanel{
 		BasePanel: NewBasePanel("rules"),
 		styles:    styles,
@@ -204,9 +206,13 @@ func (p *RulesPanel) Update(msg tea.Msg) (Panel, tea.Cmd) {
 	return p, nil
 }
 
+func (p *RulesPanel) SetSources(sources []coreapi.InstructionFileSource) {
+	p.sources = sources
+}
+
 func (p *RulesPanel) View() string {
 	var b strings.Builder
-	b.WriteString(p.styles.PanelTitle.Render("Rules"))
+	b.WriteString(p.styles.PanelTitle.Render(i18n.T("instructions.title", p.language)))
 	b.WriteString("\n\n")
 
 	active := strings.TrimSpace(p.activeRoot)
@@ -222,6 +228,14 @@ func (p *RulesPanel) View() string {
 		status = "ok"
 	}
 	b.WriteString(p.styles.TextMuted.Render(scope + ": " + filepath.ToSlash(path) + " (" + status + ")"))
+	for _, source := range p.sources {
+		state := i18n.T("instructions.inactive", p.language)
+		if source.Active {
+			state = i18n.T("instructions.active", p.language)
+		}
+		b.WriteString("\n")
+		b.WriteString(p.styles.TextMuted.Render(filepath.ToSlash(source.Path) + " (" + state + ")"))
+	}
 	b.WriteString("\n\n")
 
 	if p.editing {
@@ -234,7 +248,7 @@ func (p *RulesPanel) View() string {
 		b.WriteString(p.styles.TextMuted.Render(i18n.T("rules.footer.browse", p.language)))
 	}
 
-	return p.RenderBorder(b.String(), "Rules Panel")
+	return p.RenderBorder(b.String(), i18n.T("instructions.title", p.language))
 }
 
 func (p *RulesPanel) SetSize(width, height int) {

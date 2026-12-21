@@ -66,7 +66,7 @@ func TestSlashCommandHandlerDispatch(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 
-	// /init 会往工作区根写 EOS.md：隔离到 temp 工作区，避免污染 cwd。
+	// /init 会往工作区根写 AGENTS.md：隔离到 temp 工作区，避免污染 cwd。
 	ws := t.TempDir()
 	engine := newTestEngine()
 	engine.foregroundWS = ws
@@ -88,7 +88,7 @@ func TestSlashCommandHandlerDispatch(t *testing.T) {
 		"/help", "/clear", "/exit", "/init", "/init-verifiers", "/history",
 		"/model", "/mcp", "/context", "/memory", "/cost", "/tasks", "/commit",
 		"/workspace", "/goal", "/config", "/screenshot", "/feedback", "/plugin",
-		"/lsp", "/rules", "/lang", "/compact", "/session", "/resume",
+		"/lsp", "/instructions", "/lang", "/compact", "/session", "/resume",
 		"/permissions", "/skills", "/reload-plugins", "/doctor", "/diff",
 		"/review", "/verify", "/plan", "/plan-style", "/git", "/remote",
 		"/status", "/fast", "/export", "/theme", "/stats", "/rename", "/share",
@@ -134,9 +134,8 @@ func TestSlashCommandHandlerDispatch(t *testing.T) {
 	app.handleSlashCommand("/plugin", []string{"remove"})
 	app.handleSlashCommand("/screenshot", []string{"path.png"})
 
-	// /init 应写到隔离工作区
-	if _, err := os.Stat(filepath.Join(ws, "EOS.md")); err != nil {
-		t.Fatalf("initEOSMD 未写入隔离工作区: %v", err)
+	if engine.instructionsInitialized != ws {
+		t.Fatalf("init workspace: got %q, want %q", engine.instructionsInitialized, ws)
 	}
 }
 
