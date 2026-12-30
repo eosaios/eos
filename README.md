@@ -317,7 +317,7 @@ EOS 当前不内置浏览器驱动，推荐通过 Playwright MCP 接入真实浏
 
 ## 许可证
 
-本项目采用 EOS 非商用许可证 v1.1，详见 [LICENSE](./LICENSE)。
+本项目采用 EOS 非商用许可证 v1.1，详见 [LICENSE](./LICENSE)。第三方依赖声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 
 - 个人和非商业用途可免费使用
 - 允许编译、修改和分发非商业版本

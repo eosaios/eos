@@ -33,6 +33,9 @@ Name: "addtopath"; Description: "Add to PATH (enables 'eos' command in terminal)
 [Files]
 Source: "eos.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "eos.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "pkg\coreapi\sidecar\core\x86_64-pc-windows-gnu\eos-core.exe"; DestDir: "{app}\core\x86_64-pc-windows-gnu"; Flags: ignoreversion
 Source: "pkg\coreapi\sidecar\core\x86_64-pc-windows-gnu\manifest.json"; DestDir: "{app}\core\x86_64-pc-windows-gnu"; Flags: ignoreversion
 

@@ -319,7 +319,7 @@ Boundaries:
 
 ## License
 
-This project is released under the EOS Non-Commercial License v1.1. See [LICENSE](./LICENSE).
+This project is released under the EOS Non-Commercial License v1.1. See [LICENSE](./LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 
 - Free for personal and non-commercial use
 - Non-commercial compilation, modification, and redistribution are allowed
