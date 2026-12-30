@@ -44,7 +44,24 @@ func installRelease(root, newBinary, executable string, install Installation) er
 	if err := WriteInstallation(filepath.Join(stage, binaryName), install); err != nil {
 		return fmt.Errorf("stage installation channel: %w", err)
 	}
-	return transaction.commit([]string{binaryName, "core", releasePairFile, InstallationFile})
+	if err := copyFile(filepath.Join(root, "LICENSE"), filepath.Join(stage, "LICENSE")); err != nil {
+		return fmt.Errorf("stage LICENSE: %w", err)
+	}
+	if err := copyFile(filepath.Join(root, "THIRD_PARTY_NOTICES.md"), filepath.Join(stage, "THIRD_PARTY_NOTICES.md")); err != nil {
+		return fmt.Errorf("stage THIRD_PARTY_NOTICES.md: %w", err)
+	}
+	if err := copyDir(filepath.Join(root, "licenses"), filepath.Join(stage, "licenses")); err != nil {
+		return fmt.Errorf("stage licenses: %w", err)
+	}
+	return transaction.commit([]string{binaryName, "core", releasePairFile, InstallationFile, "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses"})
+}
+
+func copyFile(src, dst string) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o644)
 }
 
 type releaseTransaction struct {

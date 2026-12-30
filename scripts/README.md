@@ -54,3 +54,5 @@ build job 产出签名 artifact，sync job 分发到 `pkg/coreapi/sidecar/core/<
 
 - `regen-protocol.ps1` — 重新生成 protocol schema（schema.json 变更后跑）
 - `generate_eos_icon.ps1` — 已废弃的旧图标管线（剪影风，非家族白卡全出血标准），勿再使用
+- `generate_third_party_notices.py` — 按实际链接的 Go 模块与钉扎的 sidecar Cargo.lock 生成 `THIRD_PARTY_NOTICES.md` 与 `licenses/`
+- `check_third_party_notices.py` — 检查声明文件存在，且 installer / 发行归档会带上它们

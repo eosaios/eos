@@ -48,6 +48,8 @@ func releaseFixture(t *testing.T) map[string]string {
 		binary: "new-binary", releasePairFile: string(pairData),
 		"core/" + pair.CoreTarget + "/manifest.json": manifest,
 		"core/" + pair.CoreTarget + "/" + coreBinary: "new-core",
+		"LICENSE": "eos-license", "THIRD_PARTY_NOTICES.md": "third-party-notices",
+		"licenses/index.json": `{"go":[],"sidecar":[]}`,
 	}
 }
 
